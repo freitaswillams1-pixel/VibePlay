@@ -3,8 +3,8 @@ services:
     name: vibeplay-api
     runtime: python
     plan: free
-    buildCommand: python -c "import zipfile; zipfile.ZipFile('VibePlay-source.zip').extractall('.')" && pip install -r requirements.txt
-    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    buildCommand: python -c "import zipfile; zipfile.ZipFile('VibePlay-source.zip').extractall('app')" && pip install -r app/requirements.txt
+    startCommand: cd app && uvicorn server:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: VIBEPLAY_ADMIN_KEY
         generateValue: true
