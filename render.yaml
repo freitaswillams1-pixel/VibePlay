@@ -3,7 +3,7 @@ services:
     name: vibeplay-api
     runtime: python
     plan: free
-    buildCommand: python -c "import zipfile; zipfile.ZipFile('VibePlay-source(3).zip').extractall('app')" && pip install -r app/requirements.txt
+    buildCommand: apt-get update && apt-get install -y --no-install-recommends ffmpeg && mkdir -p app && python -c "import zipfile; zipfile.ZipFile('VibePlay-source-9.0.zip').extractall('app')" && pip install -r app/requirements.txt
     startCommand: cd app && uvicorn server:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
@@ -27,14 +27,15 @@ services:
         value: "vibeplay-media-beta"
       - key: R2_PUBLIC_BASE_URL
         sync: false
-      - key: CREATOR_MEDIA_DIR
-        value: "/var/data/vibeplay_creator_media"
       - key: CREATOR_MAX_UPLOAD_MB
-        value: "150"
+        value: "500"
+      - key: CREATOR_STORAGE_QUOTA_MB
+        value: "500"
+      - key: CREATOR_MAX_VIDEO_SECONDS
+        value: "600"
       - key: LIVEKIT_URL
         sync: false
       - key: LIVEKIT_API_KEY
         sync: false
       - key: LIVEKIT_API_SECRET
         sync: false
-        
