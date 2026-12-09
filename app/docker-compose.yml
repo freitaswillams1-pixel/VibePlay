@@ -1,0 +1,11 @@
+services:
+  vibeplay:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./media:/app/media
+      - ./vibeplay.db:/app/vibeplay.db
+    restart: unless-stopped

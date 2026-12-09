@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: vibeplay-api
+    runtime: python
+    plan: free
+    buildCommand: apt-get update && apt-get install -y --no-install-recommends ffmpeg && mkdir -p app && python -c "import zipfile; zipfile.ZipFile('Fzueli-source-10.0.0.zip').extractall('app')" && pip install -r app/requirements.txt
+    startCommand: cd app && uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: VIBEPLAY_ADMIN_KEY
+        generateValue: true
+      - key: MAX_UPLOAD_MB
+        value: "500"
+      - key: DATABASE_PATH
+        value: "vibeplay.db"
+      - key: SUPABASE_DB_URL
+        sync: false
+      - key: CREATOR_UPLOADS_ENABLED
+        value: "false"
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        value: "vibeplay-media-beta"
+      - key: R2_PUBLIC_BASE_URL
+        sync: false
+      - key: CREATOR_MAX_UPLOAD_MB
+        value: "500"
+      - key: CREATOR_STORAGE_QUOTA_MB
+        value: "500"
+      - key: CREATOR_MAX_VIDEO_SECONDS
+        value: "600"
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false

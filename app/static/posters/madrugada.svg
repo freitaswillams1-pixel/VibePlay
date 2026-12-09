@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900">
+<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#182c59"/><stop offset="1" stop-color="#8a4c9c"/></linearGradient><radialGradient id="glow"><stop stop-color="#ffe6a4"/><stop offset="1" stop-color="#f2a64e"/></radialGradient></defs>
+<rect width="600" height="900" fill="url(#bg)"/><circle cx="300" cy="310" r="210" fill="#ffffff" opacity=".08"/><path d="M0 660L130 520 230 660 360 490 500 650 600 540V900H0Z" fill="#111a35"/>
+<g transform="translate(300 390)"><circle r="150" fill="url(#glow)" stroke="#573a54" stroke-width="16"/><path d="M-90 -145L-120 -220Q-65 -245 -35 -168M90 -145L120 -220Q65 -245 35 -168" fill="#f2a64e" stroke="#573a54" stroke-width="12"/><ellipse cx="-52" cy="-25" rx="18" ry="26" fill="#241a35"/><ellipse cx="52" cy="-25" rx="18" ry="26" fill="#241a35"/><path d="M-42 50Q0 95 42 50" fill="none" stroke="#573a54" stroke-width="15" stroke-linecap="round"/><path d="M-112 140L-160 205M112 140L160 205" stroke="#f2a64e" stroke-width="28" stroke-linecap="round"/></g>
+<text x="300" y="90" fill="#ffd7f0" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" font-weight="bold" letter-spacing="8">VIBEPLAY ORIGINAL</text>
+<text x="300" y="735" fill="#fff6e5" text-anchor="middle" font-family="Arial,sans-serif" font-size="68" font-weight="900">MADRUGADA</text><text x="300" y="810" fill="#ffd4ef" text-anchor="middle" font-family="Arial,sans-serif" font-size="72" font-weight="900">MALUCA</text>
+</svg>
