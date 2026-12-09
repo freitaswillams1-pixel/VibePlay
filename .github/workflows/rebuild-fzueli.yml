@@ -1,6 +1,9 @@
 name: Rebuild Fzueli 10.0.0
 
 on:
+  push:
+    branches:
+      - rebuild/fzueli-clean
   workflow_dispatch:
 
 permissions:
