@@ -116,8 +116,7 @@ class _PgConnection:
         # Psycopg interpreta '%' como marcador quando recebe uma lista de parâmetros.
         # Escapamos os '%' literais (por exemplo, padrões LIKE '%texto%') antes
         # de converter os placeholders SQLite '?' para PostgreSQL '%s'.
-        if params:
-            statement = statement.replace("%", "%%")
+                statement = statement.replace("%", "%%")
         statement = statement.replace("?", "%s")
         match = re.match(r"INSERT\s+INTO\s+(\w+)", statement, re.I)
         wants_id = bool(match and match.group(1).lower() in self._SERIAL_TABLES and " RETURNING " not in statement.upper())
@@ -530,8 +529,14 @@ def seed_public_catalog():
                 con.execute("UPDATE episodes SET playback_type='remote' WHERE id=?", (ep["id"],))
         # Conteúdos robóticos de protótipo ficam fora do catálogo público; filmes clássicos permanecem.
         con.execute("UPDATE titles SET published=0 WHERE title LIKE '%Frutópolis%' OR title LIKE '%Madrugada Maluca%' OR title LIKE '%Banana%'")
-        con.execute("DELETE FROM episodes WHERE title LIKE '%Banana%'")
-        con.execute("UPDATE titles SET published=0 WHERE title LIKE '%Madrugada Maluca%' OR title LIKE '%Banana%'")
+                con.execute(
+            "UPDATE titles SET published=0 WHERE title LIKE ? OR title LIKE ? OR title LIKE ?",
+            ("%Frutópolis%", "%Madrugada Maluca%", "%Banana%")
+                )
+                con.execute(
+            "DELETE FROM episodes WHERE title LIKE ?",
+            ("%Banana%",)
+                )
         # Remove o episódio externo antigo para que a série de frutas abra somente os episódios próprios.
         fruit_title = con.execute("SELECT id FROM titles WHERE title=?", ("Frutópolis: Frutas Humanizadas — Original VibePlay",)).fetchone()
         if fruit_title:
