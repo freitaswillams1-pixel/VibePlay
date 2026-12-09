@@ -1,0 +1,57 @@
+name: Rebuild Fzueli 10.0.0
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout reconstruction branch
+        uses: actions/checkout@v4
+        with:
+          ref: rebuild/fzueli-clean
+
+      - name: Extract Fzueli source
+        run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+
+          archive = Path("Fzueli-source-10.0.0-novo.zip")
+          if not archive.exists():
+              raise SystemExit("Source ZIP not found")
+
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  target = (Path("app") / item.filename).resolve()
+                  if not target.is_relative_to(Path("app").resolve()):
+                      raise SystemExit("Unsafe ZIP path detected")
+              z.extractall("app")
+
+          required = [
+              Path("app/server.py"),
+              Path("app/requirements.txt"),
+          ]
+          for file in required:
+              if not file.is_file():
+                  raise SystemExit(f"Missing required file: {file}")
+          print("Source extracted and verified.")
+          PY
+
+      - name: Commit extracted source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Rebuild Fzueli 10.0.0 source"
+            git push origin HEAD:rebuild/fzueli-clean
+          fi
+          
