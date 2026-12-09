@@ -529,7 +529,10 @@ def seed_public_catalog():
             if is_allowed_remote_url(ep["media_url"]):
                 con.execute("UPDATE episodes SET playback_type='remote' WHERE id=?", (ep["id"],))
         # Conteúdos robóticos de protótipo ficam fora do catálogo público; filmes clássicos permanecem.
-        con.execute("UPDATE titles SET published=0 WHERE title LIKE '%Frutópolis%' OR title LIKE '%Madrugada Maluca%' OR title LIKE '%Banana%'")
+        con.execute(
+    "UPDATE titles SET published=0 WHERE title LIKE ? OR title LIKE ? OR title LIKE ?",
+    ("%Frutópolis%", "%Madrugada Maluca%", "%Banana%")
+)
         con.execute("DELETE FROM episodes WHERE title LIKE '%Banana%'")
         con.execute("UPDATE titles SET published=0 WHERE title LIKE '%Madrugada Maluca%' OR title LIKE '%Banana%'")
         # Remove o episódio externo antigo para que a série de frutas abra somente os episódios próprios.
