@@ -94,7 +94,7 @@ jobs:
                       elif pattern.search(content):
                           findings.append(f"{name}: {label}")
           if warnings:
-              print("Review these redacted key-like values in legacy .env.example templates; examples are not treated as live secrets:")
+              print("Potential key-like values in legacy .env.example templates; verify they are placeholders and rotate any that were real:")
               print("\\n".join(sorted(set(warnings))))
           if findings:
               print("Potential exposed credentials detected (values intentionally redacted):")
