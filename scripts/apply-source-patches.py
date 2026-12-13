@@ -152,7 +152,7 @@ print("Applied PWA install, offline status and global-search navigation improvem
 sw_file = app_root / "static" / "sw.js"
 if sw_file.is_file():
     sw = sw_file.read_text(encoding="utf-8")
-    sw = sw.replace("fzueli-shell-v11", "fzueli-shell-v11-1")
+    sw = sw.replace("fzueli-shell-v11-1-1", "fzueli-shell-v11-1")
     sw_file.write_text(sw, encoding="utf-8")
     print("Updated service-worker cache version.")
 else:
