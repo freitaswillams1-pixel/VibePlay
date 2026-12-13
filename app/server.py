@@ -989,6 +989,33 @@ def system_readiness():
             "warnings":[k for k,v in checks.items() if not v]}
 
 
+def _has_verified_streaming_rights(con, title_id: int) -> bool:
+    rights = con.execute(
+        "SELECT verification_status,streaming_allowed,source_url,territories,valid_until "
+        "FROM content_rights WHERE title_id=?",
+        (title_id,)
+    ).fetchone()
+    if not rights:
+        return False
+    if not (
+        rights["verification_status"] == "verified"
+        and bool(rights["streaming_allowed"])
+        and str(rights["source_url"] or "").startswith("https://")
+        and bool(str(rights["territories"] or "").strip())
+    ):
+        return False
+    if rights["valid_until"]:
+        try:
+            expiry = datetime.fromisoformat(str(rights["valid_until"]).replace("Z", "+00:00"))
+            if expiry.tzinfo is None:
+                expiry = expiry.replace(tzinfo=timezone.utc)
+            if expiry <= datetime.now(timezone.utc):
+                return False
+        except ValueError:
+            return False
+    return True
+
+
 @app.get("/api/catalog")
 def catalog(category: Optional[str] = None, genre: Optional[str] = None):
     allowed_remote_sql = "(e.playback_type='remote' AND (e.media_url LIKE 'https://upload.wikimedia.org/%' OR e.media_url LIKE 'https://download.blender.org/%' OR e.media_url LIKE 'https://archive.org/%' OR e.media_url LIKE 'https://www.archive.org/%' OR e.media_url LIKE 'https://%.us.archive.org/%'))"
@@ -1004,6 +1031,9 @@ def catalog(category: Optional[str] = None, genre: Optional[str] = None):
         rows = con.execute("SELECT * FROM titles WHERE " + " AND ".join(clauses) + " ORDER BY created_at DESC", params).fetchall()
         result = []
         for r in rows:
+            # Older catalog entries must pass the same rights gate as new publications.
+            if not _has_verified_streaming_rights(con, r["id"]):
+                continue
             item = title_dict(r)
             eps = con.execute("SELECT id,title,episode_number,playback_type,duration_seconds,media_file,audio_tracks_json,subtitle_tracks_json FROM episodes WHERE title_id=? ORDER BY episode_number", (r["id"],)).fetchall()
             item["episodes"] = []
@@ -1019,7 +1049,8 @@ def catalog(category: Optional[str] = None, genre: Optional[str] = None):
 def get_title(title_id: int):
     with db() as con:
         r = con.execute("SELECT * FROM titles WHERE id=? AND published=1", (title_id,)).fetchone()
-        if not r: raise HTTPException(404, "Conteúdo não encontrado.")
+        if not r or not _has_verified_streaming_rights(con, title_id):
+            raise HTTPException(404, "Conteúdo não encontrado.")
         item = title_dict(r)
         item["episodes"] = []
         for e in con.execute("SELECT * FROM episodes WHERE title_id=? ORDER BY episode_number", (title_id,)).fetchall():
@@ -1032,7 +1063,11 @@ def get_title(title_id: int):
 def play_episode(episode_id: int):
     with db() as con:
         row = con.execute("""SELECT e.*,t.published FROM episodes e JOIN titles t ON t.id=e.title_id WHERE e.id=?""", (episode_id,)).fetchone()
-    if not row or not row["published"]: raise HTTPException(404, "Episódio não encontrado.")
+    if not row or not row["published"]:
+        raise HTTPException(404, "Episódio não encontrado.")
+    with db() as con:
+        if not _has_verified_streaming_rights(con, row["title_id"]):
+            raise HTTPException(404, "Episódio não encontrado.")
     if row["playback_type"] == "external":
         if row["media_url"] != "https://www.justwatch.com/br/serie/z-nation":
             raise HTTPException(404, "Link externo não autorizado.")
@@ -1065,17 +1100,11 @@ def play_episode(episode_id: int):
     return {"type":"file", "url":f"/media/{row['media_file']}", **tracks}
 
 def _assert_publish_rights(con, title_id: int):
-    rights = con.execute("SELECT verification_status,streaming_allowed,valid_until FROM content_rights WHERE title_id=?", (title_id,)).fetchone()
-    if not rights or rights["verification_status"] != "verified" or not rights["streaming_allowed"]:
-        raise HTTPException(409, "Para publicar, registre e verifique a licença e a autorização de streaming deste conteúdo.")
-    if rights["valid_until"]:
-        try:
-            expiry = datetime.fromisoformat(rights["valid_until"].replace("Z", "+00:00"))
-            if expiry.tzinfo is None: expiry = expiry.replace(tzinfo=timezone.utc)
-            if expiry <= datetime.now(timezone.utc):
-                raise HTTPException(409, "A autorização registrada está vencida. Atualize os direitos antes de publicar.")
-        except ValueError:
-            raise HTTPException(409, "A validade da licença está em formato inválido. Use AAAA-MM-DD.")
+    if not _has_verified_streaming_rights(con, title_id):
+        raise HTTPException(
+            409,
+            "Para publicar, registre e verifique a licença, a fonte autorizada, os territórios, a validade e a permissão de streaming."
+        )
 
 @app.get("/api/admin/rights", dependencies=[Depends(require_admin)])
 def admin_rights():
