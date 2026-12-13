@@ -215,6 +215,20 @@ jobs:
           server = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(server)
 
+          with server.db() as con:
+              index_names = {row[0] for row in con.execute("SELECT name FROM sqlite_master WHERE type='index'").fetchall()}
+          expected_indexes = {
+              "idx_creator_live_events_user_id", "idx_creator_video_comments_user_id",
+              "idx_creator_video_comments_video_id", "idx_creator_video_likes_video_id",
+              "idx_creator_video_reports_reporter_id", "idx_creator_video_reports_video_id",
+              "idx_creator_videos_user_id", "idx_episodes_title_id", "idx_follows_followed_id",
+              "idx_notifications_actor_id", "idx_notifications_user_id", "idx_post_comments_post_id",
+              "idx_post_comments_user_id", "idx_post_likes_post_id", "idx_posts_user_id",
+              "idx_reports_comment_id", "idx_reports_post_id", "idx_reports_reporter_id",
+              "idx_sessions_user_id", "idx_user_watchlist_title_id", "idx_watch_progress_episode_id",
+          }
+          assert expected_indexes.issubset(index_names), f"Missing database indexes: {sorted(expected_indexes - index_names)}"
+
           with TestClient(server.app) as client:
               health = client.get("/api/health")
               assert health.status_code == 200, health.text
