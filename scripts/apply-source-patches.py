@@ -53,20 +53,132 @@ for item in app_root.rglob('*'):
         text_content = item.read_text(encoding='utf-8')
     except (UnicodeDecodeError, OSError):
         continue
-    updated = (text_content.replace('10.0.0', '11.0.0')
-                .replace('Fzueli 10.0', 'Fzueli 11.0')
-                .replace('FZUELI CLIPS • 10.0', 'FZUELI CLIPS • 11.0')
-                .replace('fzueli-shell-v10', 'fzueli-shell-v11'))
+    updated = (text_content.replace('10.0.0', '11.1.0')
+                .replace('11.0.0', '11.1.0')
+                .replace('Fzueli 10.0', 'Fzueli 11.1')
+                .replace('Fzueli 11.0', 'Fzueli 11.1')
+                .replace('FZUELI CLIPS • 10.0', 'FZUELI CLIPS • 11.1')
+                .replace('FZUELI CLIPS • 11.0', 'FZUELI CLIPS • 11.1')
+                .replace('fzueli-shell-v10', 'fzueli-shell-v11-1')
+                .replace('fzueli-shell-v11', 'fzueli-shell-v11-1'))
     if updated != text_content:
         item.write_text(updated, encoding='utf-8')
         print(f'Updated Fzueli 11.0 release metadata: {item}')
+
+
+# Fzueli 11.1: installable PWA, honest offline state and global search routing.
+index_file = app_root / "static" / "index.html"
+if not index_file.is_file():
+    raise SystemExit(f"Expected Fzueli homepage was not found: {index_file}")
+html = index_file.read_text(encoding="utf-8")
+header_old = '<header class="top"><a class="brand" href="?page=home" data-page-link="home">fzue<span>li</span></a><div class="right"><input class="search" id="topSearch" placeholder="Buscar título... ( / )" aria-label="Buscar título"><button class="menu-trigger" id="menuBtn" aria-label="Abrir menu de navegação" aria-expanded="false"><span></span></button><button class="avatar" id="profileBtn" title="Perfil local">V</button></div></header>'
+header_new = '<header class="top"><a class="brand" href="?page=home" data-page-link="home">fzue<span>li</span></a><div class="right"><input class="search" id="topSearch" placeholder="Buscar título... ( / )" aria-label="Buscar título"><button class="install-app-btn" id="installAppBtn" type="button" hidden>＋ Instalar</button><button class="menu-trigger" id="menuBtn" aria-label="Abrir menu de navegação" aria-expanded="false"><span></span></button><button class="avatar" id="profileBtn" title="Perfil local">V</button></div></header>'
+if header_new not in html:
+    if header_old not in html:
+        raise SystemExit("Homepage header structure changed; refusing an unsafe PWA patch.")
+    html = html.replace(header_old, header_new, 1)
+network_old = '<div class="fz-progress" aria-hidden="true"><span id="fzProgressBar"></span></div>'
+network_new = network_old + '\n<div class="fz-network-status" id="fzNetworkStatus" role="status" aria-live="polite" hidden></div>'
+if network_new not in html:
+    if network_old not in html:
+        raise SystemExit("Progress bar anchor missing; refusing an unsafe offline-status patch.")
+    html = html.replace(network_old, network_new, 1)
+search_old = "search.addEventListener('input',()=>{topSearch.value=search.value;render();});topSearch.addEventListener('input',()=>{search.value=topSearch.value;render();});"
+search_new = "search.addEventListener('input',()=>{topSearch.value=search.value;render();});topSearch.addEventListener('input',()=>{search.value=topSearch.value;if(topSearch.value.trim()&&document.body.dataset.page!=='films'&&document.body.dataset.page!=='series')routePage('films');else render();});"
+if search_new not in html:
+    if search_old not in html:
+        raise SystemExit("Global search handler anchor missing; refusing an unsafe search patch.")
+    html = html.replace(search_old, search_new, 1)
+boot_old = " document.querySelectorAll('[data-feed-mode]').forEach(b=>b.addEventListener('click',()=>{\n   document.querySelectorAll('[data-feed-mode]').forEach(x=>x.classList.toggle('active',x===b));\n   loadCreatorClips(b.dataset.feedMode||'for-you');\n }));\n load();\n})();"
+boot_new = """ document.querySelectorAll('[data-feed-mode]').forEach(b=>b.addEventListener('click',()=>{
+   document.querySelectorAll('[data-feed-mode]').forEach(x=>x.classList.toggle('active',x===b));
+   loadCreatorClips(b.dataset.feedMode||'for-you');
+ }));
+ // PWA installation is offered only when the browser confirms it is available.
+ let fzInstallPrompt=null;
+ const fzInstallButton=document.getElementById('installAppBtn');
+ window.addEventListener('beforeinstallprompt',event=>{
+   event.preventDefault();fzInstallPrompt=event;
+   if(fzInstallButton)fzInstallButton.hidden=false;
+ });
+ if(fzInstallButton)fzInstallButton.addEventListener('click',async()=>{
+   if(!fzInstallPrompt)return;
+   fzInstallPrompt.prompt();
+   try{await fzInstallPrompt.userChoice;}catch(e){}
+   fzInstallPrompt=null;fzInstallButton.hidden=true;
+ });
+ window.addEventListener('appinstalled',()=>{
+   if(fzInstallButton)fzInstallButton.hidden=true;
+   const status=document.getElementById('fzNetworkStatus');
+   if(status){status.textContent='Fzueli instalada neste aparelho.';status.hidden=false;}
+ });
+ // Keep a cached app shell available; API data and video playback still need connectivity.
+ if('serviceWorker' in navigator){
+   window.addEventListener('load',()=>navigator.serviceWorker.register('/static/sw.js').catch(()=>{}),{once:true});
+ }
+ const fzNetworkStatus=document.getElementById('fzNetworkStatus');
+ function fzUpdateNetworkStatus(){
+   if(!fzNetworkStatus)return;
+   if(!navigator.onLine){
+     fzNetworkStatus.textContent='Você está sem conexão. A interface em cache pode abrir, mas catálogo, contas e vídeos precisam de internet.';
+     fzNetworkStatus.hidden=false;
+   }else{
+     fzNetworkStatus.textContent='Conexão restabelecida.';
+     fzNetworkStatus.hidden=false;
+     window.setTimeout(()=>{if(navigator.onLine)fzNetworkStatus.hidden=true;},3200);
+   }
+ }
+ window.addEventListener('offline',fzUpdateNetworkStatus);
+ window.addEventListener('online',fzUpdateNetworkStatus);
+ if(!navigator.onLine)fzUpdateNetworkStatus();
+ load();
+})();"""
+if boot_new not in html:
+    if boot_old not in html:
+        raise SystemExit("Homepage boot sequence changed; refusing an unsafe PWA patch.")
+    html = html.replace(boot_old, boot_new, 1)
+css = """
+/* Fzueli 11.1 — PWA install and clear offline feedback */
+.install-app-btn{border:1px solid #69dfd055;border-radius:999px;background:#173b3c;color:#b8fff0;padding:8px 12px;font-size:11px;font-weight:850;white-space:nowrap;cursor:pointer}
+.fz-network-status{position:sticky;top:74px;z-index:18;margin:8px auto;max-width:1440px;padding:10px 16px;border:1px solid #e9b45a66;border-radius:10px;background:#392b18f2;color:#ffe1a6;font-size:12px;box-shadow:0 8px 24px #0007}
+.fz-network-status[hidden],.install-app-btn[hidden]{display:none!important}
+@media(max-width:520px){.install-app-btn{padding:8px 9px;font-size:10px}.search{width:36vw!important}}
+"""
+if "Fzueli 11.1 — PWA install and clear offline feedback" not in html:
+    html = html.replace("</style>", css + "\n</style>", 1)
+index_file.write_text(html, encoding="utf-8")
+print("Applied PWA install, offline status and global-search navigation improvements.")
+
+sw_file = app_root / "static" / "sw.js"
+if sw_file.is_file():
+    sw = sw_file.read_text(encoding="utf-8")
+    sw = sw.replace("fzueli-shell-v11", "fzueli-shell-v11-1")
+    sw_file.write_text(sw, encoding="utf-8")
+    print("Updated service-worker cache version.")
+else:
+    raise SystemExit("Service worker file missing; cannot validate PWA cache invalidation.")
+
+changelog = app_root / "CHANGELOG-FZUELI-11.1.0.md"
+changelog.write_text("""# Fzueli 11.1.0 — experiência instalável e navegação aprimorada
+
+## Implementado
+- Instalação da Fzueli como aplicativo quando o navegador oferece suporte ao fluxo PWA.
+- Registro explícito do service worker e invalidação do cache anterior.
+- Aviso acessível de perda e retorno de conexão, sem prometer reprodução offline de vídeos ou APIs.
+- Busca global: ao pesquisar a partir de outra área, a plataforma abre o catálogo de filmes e preserva o termo digitado.
+- Mantidos os limites de segurança: uploads continuam desativados até validação real do R2 e da moderação.
+
+## Limitações conhecidas
+- O cache offline disponibiliza apenas o shell da aplicação; catálogo dinâmico, autenticação e reprodução exigem conexão.
+- Esta versão não libera beta público, upload de criadores ou transmissões ao vivo.
+""", encoding="utf-8")
 
 # Re-read after metadata edits so the readiness patch cannot overwrite them.
 source = target.read_text(encoding='utf-8')
 
 # Read-only security gate: all application tables must have RLS enabled.
 readiness_old = '''    required = ["database_configured", "database_connection_ok", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured"]
-    return {"version":"11.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
+    return {"version":"11.1.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
             "warnings":[k for k,v in checks.items() if not v]}
 '''
 readiness_new = '''    expected_tables = {
