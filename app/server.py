@@ -269,6 +269,34 @@ def init_db():
             con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_uq ON users (LOWER(username))")
             con.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_uq ON users (LOWER(email))")
 
+        # Cover foreign-key lookups used by feeds, moderation, notifications,
+        # account deletion and creator dashboards. CREATE IF NOT EXISTS is safe
+        # to run on every startup and does not alter or remove existing records.
+        for index_sql in (
+            "CREATE INDEX IF NOT EXISTS idx_creator_live_events_user_id ON creator_live_events(user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_creator_video_comments_user_id ON creator_video_comments(user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_creator_video_comments_video_id ON creator_video_comments(video_id)",
+            "CREATE INDEX IF NOT EXISTS idx_creator_video_likes_video_id ON creator_video_likes(video_id)",
+            "CREATE INDEX IF NOT EXISTS idx_creator_video_reports_reporter_id ON creator_video_reports(reporter_id)",
+            "CREATE INDEX IF NOT EXISTS idx_creator_video_reports_video_id ON creator_video_reports(video_id)",
+            "CREATE INDEX IF NOT EXISTS idx_creator_videos_user_id ON creator_videos(user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_episodes_title_id ON episodes(title_id)",
+            "CREATE INDEX IF NOT EXISTS idx_follows_followed_id ON follows(followed_id)",
+            "CREATE INDEX IF NOT EXISTS idx_notifications_actor_id ON notifications(actor_id)",
+            "CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_post_comments_post_id ON post_comments(post_id)",
+            "CREATE INDEX IF NOT EXISTS idx_post_comments_user_id ON post_comments(user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_post_likes_post_id ON post_likes(post_id)",
+            "CREATE INDEX IF NOT EXISTS idx_posts_user_id ON posts(user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_reports_comment_id ON reports(comment_id)",
+            "CREATE INDEX IF NOT EXISTS idx_reports_post_id ON reports(post_id)",
+            "CREATE INDEX IF NOT EXISTS idx_reports_reporter_id ON reports(reporter_id)",
+            "CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_user_watchlist_title_id ON user_watchlist(title_id)",
+            "CREATE INDEX IF NOT EXISTS idx_watch_progress_episode_id ON watch_progress(episode_id)",
+        ):
+            con.execute(index_sql)
+
 init_db()
 
 # Catálogo inicial de obras clássicas com fontes externas e licenças indicadas
