@@ -202,6 +202,40 @@ jobs:
               })
               assert login.status_code == 200, login.text
 
+              admin_headers = {"X-Admin-Key": "ci-test-key"}
+              created_title = client.post("/api/admin/titles", json={
+                  "title": "CI Rights Gate",
+                  "synopsis": "Registro temporário de teste.",
+                  "category": "Teste",
+                  "genre": "Teste",
+                  "kind": "film",
+                  "poster_url": "",
+                  "published": False,
+              }, headers=admin_headers)
+              assert created_title.status_code == 200, created_title.text
+              title_id = created_title.json()["id"]
+              pending_rights = client.put(f"/api/admin/titles/{title_id}/rights", json={
+                  "license_type": "Licença de teste",
+                  "source_url": "https://example.test/license",
+                  "territories": "Brasil",
+                  "streaming_allowed": False,
+                  "verification_status": "pending",
+              }, headers=admin_headers)
+              assert pending_rights.status_code == 200, pending_rights.text
+              blocked_publish = client.post(f"/api/admin/titles/{title_id}/publish", headers=admin_headers)
+              assert blocked_publish.status_code == 409, blocked_publish.text
+              verified_rights = client.put(f"/api/admin/titles/{title_id}/rights", json={
+                  "license_type": "Licença de teste",
+                  "source_url": "https://example.test/license",
+                  "territories": "Brasil",
+                  "valid_until": "2099-12-31",
+                  "streaming_allowed": True,
+                  "verification_status": "verified",
+              }, headers=admin_headers)
+              assert verified_rights.status_code == 200, verified_rights.text
+              allowed_publish = client.post(f"/api/admin/titles/{title_id}/publish", headers=admin_headers)
+              assert allowed_publish.status_code == 200, allowed_publish.text
+
               post = client.post("/api/community/posts", json={"body": "Post de teste automatizado."}, headers=auth_headers)
               assert post.status_code == 200, post.text
               feed = client.get("/api/community/feed", headers=auth_headers)
