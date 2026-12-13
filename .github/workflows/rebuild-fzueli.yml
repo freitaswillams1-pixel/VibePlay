@@ -52,8 +52,8 @@ jobs:
           if missing:
               raise SystemExit("Canonical source files missing: " + ", ".join(missing))
           server = Path("app/server.py").read_text(encoding="utf-8")
-          if '"version": "11.1.1"' not in server and '"version":"11.1.1"' not in server:
-              raise SystemExit("Committed canonical app/server.py must identify version 11.1.0")
+          if '"version": "11.1.0"' not in server and '"version":"11.1.0"' not in server:
+              raise SystemExit("Committed canonical app/server.py must contain the 11.1.0 source baseline before applying the 11.1.1 patch")
           dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
           if "COPY app/" not in dockerfile or "Fzueli-source-10.0.0-novo.zip" in dockerfile:
               raise SystemExit("Dockerfile must build from committed app/ source, not the legacy ZIP")
