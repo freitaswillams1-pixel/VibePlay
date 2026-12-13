@@ -911,7 +911,52 @@ def system_readiness():
         except Exception:
             rls_enabled = False
     checks["rls_enabled_for_application_tables"] = rls_enabled
-    required = ["database_configured", "database_connection_ok", "registration_db_ready", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured", "rls_enabled_for_application_tables"]
+
+    # Public beta must not expose catalog entries whose streaming permission has
+    # not been explicitly recorded and verified. Keep the content rows intact;
+    # this is a readiness gate, not a destructive migration.
+    published_rights_ok = False
+    commercial_rights_ok = False
+    try:
+        with db() as con:
+            rights_rows = con.execute(
+                """SELECT t.id AS title_id,r.verification_status,r.streaming_allowed,
+                          r.source_url,r.territories,r.valid_until,r.commercial_use,
+                          r.music_cleared,r.dubbing_cleared,r.subtitles_cleared,r.artwork_cleared
+                   FROM titles t LEFT JOIN content_rights r ON r.title_id=t.id
+                   WHERE t.published=1"""
+            ).fetchall()
+        published_rights_ok = bool(rights_rows)
+        commercial_rights_ok = bool(rights_rows)
+        for rights in rights_rows:
+            valid = bool(
+                rights["verification_status"] == "verified"
+                and rights["streaming_allowed"]
+                and str(rights["source_url"] or "").startswith("https://")
+                and bool(str(rights["territories"] or "").strip())
+            )
+            if valid and rights["valid_until"]:
+                try:
+                    expiry = datetime.fromisoformat(str(rights["valid_until"]).replace("Z", "+00:00"))
+                    if expiry.tzinfo is None:
+                        expiry = expiry.replace(tzinfo=timezone.utc)
+                    valid = expiry > datetime.now(timezone.utc)
+                except ValueError:
+                    valid = False
+            published_rights_ok = published_rights_ok and valid
+            commercial_rights_ok = commercial_rights_ok and valid and all(
+                bool(rights[key]) for key in (
+                    "commercial_use", "music_cleared", "dubbing_cleared",
+                    "subtitles_cleared", "artwork_cleared"
+                )
+            )
+    except Exception:
+        published_rights_ok = False
+        commercial_rights_ok = False
+    checks["published_content_rights_verified"] = published_rights_ok
+    checks["commercial_content_rights_verified"] = commercial_rights_ok
+
+    required = ["database_configured", "database_connection_ok", "registration_db_ready", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured", "rls_enabled_for_application_tables", "published_content_rights_verified"]
     return {"version":"12.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
             "warnings":[k for k,v in checks.items() if not v]}
 
