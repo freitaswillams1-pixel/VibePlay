@@ -75,9 +75,12 @@ html = index_file.read_text(encoding="utf-8")
 header_old = '<header class="top"><a class="brand" href="?page=home" data-page-link="home">fzue<span>li</span></a><div class="right"><input class="search" id="topSearch" placeholder="Buscar título... ( / )" aria-label="Buscar título"><button class="menu-trigger" id="menuBtn" aria-label="Abrir menu de navegação" aria-expanded="false"><span></span></button><button class="avatar" id="profileBtn" title="Perfil local">V</button></div></header>'
 header_new = '<header class="top"><a class="brand" href="?page=home" data-page-link="home">fzue<span>li</span></a><div class="right"><input class="search" id="topSearch" placeholder="Buscar título... ( / )" aria-label="Buscar título"><button class="install-app-btn" id="installAppBtn" type="button" hidden>＋ Instalar</button><button class="menu-trigger" id="menuBtn" aria-label="Abrir menu de navegação" aria-expanded="false"><span></span></button><button class="avatar" id="profileBtn" title="Perfil local">V</button></div></header>'
 if header_new not in html:
-    if header_old not in html:
-        raise SystemExit("Homepage header structure changed; refusing an unsafe PWA patch.")
-    html = html.replace(header_old, header_new, 1)
+    if header_old in html:
+        html = html.replace(header_old, header_new, 1)
+    elif 'id="installAppBtn"' in html:
+        print("PWA install button already exists in the redesigned homepage; preserving its header.")
+    else:
+        raise SystemExit("Homepage header structure changed and install control is missing; refusing an unsafe PWA patch.")
 network_old = '<div class="fz-progress" aria-hidden="true"><span id="fzProgressBar"></span></div>'
 network_new = network_old + '\n<div class="fz-network-status" id="fzNetworkStatus" role="status" aria-live="polite" hidden></div>'
 if network_new not in html:
