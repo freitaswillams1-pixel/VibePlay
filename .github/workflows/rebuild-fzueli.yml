@@ -6,6 +6,10 @@ on:
       - rebuild/fzueli-clean
   workflow_dispatch:
 
+concurrency:
+  group: fzueli-rebuild-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
