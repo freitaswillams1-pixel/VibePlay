@@ -75,6 +75,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r app/requirements.txt httpx
           python -m compileall -q app
+
           python - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
@@ -86,7 +87,7 @@ jobs:
           parser = DocumentCheck()
           parser.feed(html)
           parser.close()
-          if not (Path("app/static/manifest.webmanifest").is_file()):
+          if not Path("app/static/manifest.webmanifest").is_file():
               raise SystemExit("PWA manifest missing")
           blueprint = Path("app/render.yaml").read_text(encoding="utf-8")
           if "Fzueli-source-10.0.0-novo.zip" not in blueprint:
@@ -94,6 +95,7 @@ jobs:
           if "apt-get install -y --no-install-recommends ffmpeg" not in blueprint:
               raise SystemExit("Secondary Render blueprint is missing FFmpeg")
           print("Python compilation, HTML parsing, PWA manifest and Render blueprint checks passed.")
+          PY
 
           python - <<'PY'
           from html.parser import HTMLParser
@@ -103,7 +105,6 @@ jobs:
               def __init__(self):
                   super().__init__()
                   self.current = None
-                  self.parts = []
                   self.scripts = []
 
               def handle_starttag(self, tag, attrs):
@@ -129,16 +130,15 @@ jobs:
               parser.feed(html_file.read_text(encoding="utf-8"))
               parser.close()
               for index, script in enumerate(parser.scripts):
-                  target = output / f"{html_file.stem}-{index}.js"
-                  target.write_text(script, encoding="utf-8")
+                  (output / f"{html_file.stem}-{index}.js").write_text(script, encoding="utf-8")
                   count += 1
           if not count:
               raise SystemExit("No inline JavaScript found to validate")
           print(f"Extracted {count} inline JavaScript blocks for syntax validation.")
           PY
+
           find /tmp/fzueli-inline-js -name '*.js' -print0 | xargs -0 -r -n1 node --check
           echo "Inline JavaScript syntax checks passed."
-          PY
 
           python - <<'PY'
           import os
@@ -205,7 +205,7 @@ jobs:
               manifest = client.get("/manifest.webmanifest")
               assert manifest.status_code == 200, manifest.text[:300]
 
-          print("API smoke tests passed: health, catalog, readiness, homepage and PWA manifest.")
+          print("API smoke tests passed: health, catalog, readiness, auth, community, creator dashboard, homepage and PWA manifest.")
           if db_file.exists():
               db_file.unlink()
           PY
