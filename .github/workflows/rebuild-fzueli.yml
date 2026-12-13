@@ -170,7 +170,7 @@ jobs:
           with TestClient(server.app) as client:
               health = client.get("/api/health")
               assert health.status_code == 200, health.text
-              assert health.json()["version"] == "10.0.0", health.text
+              assert health.json()["version"] == "11.0.0", health.text
 
               catalog = client.get("/api/catalog")
               assert catalog.status_code == 200, catalog.text
@@ -179,6 +179,8 @@ jobs:
               readiness = client.get("/api/system/readiness")
               assert readiness.status_code == 200, readiness.text
               assert readiness.json()["checks"]["database_connection_ok"] is True, readiness.text
+              assert "rls_enabled_for_application_tables" in readiness.json()["checks"], readiness.text
+              assert readiness.json()["checks"]["rls_enabled_for_application_tables"] is False, readiness.text
 
               registration = client.post("/api/auth/register", json={
                   "username": "ci_user",
