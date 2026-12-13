@@ -212,15 +212,5 @@ else:
     raise SystemExit('Expected readiness block not found; refusing partial release patch.')
 
 
-# Root-scope service worker: /static/sw.js defaults to /static/ and cannot control the app shell.
-source = target.read_text(encoding="utf-8")
-service_worker_route = '''@app.get("/sw.js", include_in_schema=False)
-def fzueli_service_worker():
-    return FileResponse(STATIC / "sw.js", media_type="application/javascript", headers={"Service-Worker-Allowed": "/"})
-'''
-if '@app.get("/sw.js", include_in_schema=False)' not in source:
-    source = source.rstrip() + "\n\n" + service_worker_route
-    target.write_text(source, encoding="utf-8")
-    print("Added root-scoped PWA service worker route.")
-else:
-    print("Root-scoped PWA service worker route already present.")
+# The existing root StaticFiles mount serves /sw.js from static/sw.js; because the
+# script is at the root, its default service-worker scope is already '/'.
