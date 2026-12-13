@@ -84,6 +84,8 @@ jobs:
               raise SystemExit("The app must contain exactly one primary bottom navigation.")
           if '.home-category-nav,.home-category-nav.page-view.page-active{display:none!important}' not in html:
               raise SystemExit("Duplicate home category navigation must remain hidden.")
+          if "setPlaybackRate" not in html or "enablejsapi" not in html:
+              raise SystemExit("Embedded-player playback speed controls are not wired.")
           for page in ("clips", "films", "series", "sports"):
               if f'data-page-link="{page}"' not in html:
                   raise SystemExit(f"Primary navigation target missing: {page}")
