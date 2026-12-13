@@ -58,6 +58,9 @@ for item in app_root.rglob('*'):
         item.write_text(updated, encoding='utf-8')
         print(f'Updated Fzueli 11.0 release metadata: {item}')
 
+# Re-read after metadata edits so the readiness patch cannot overwrite them.
+source = target.read_text(encoding='utf-8')
+
 # Read-only security gate: all application tables must have RLS enabled.
 readiness_old = '''    required = ["database_configured", "database_connection_ok", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured"]
     return {"version":"10.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
