@@ -181,6 +181,44 @@ nav_css = "\n/* Fzueli 13.0.0 — home editorial e grids responsivos */\n.home-c
 if "Fzueli 13.0.0 — home editorial e grids responsivos" not in html:
     html = html.replace("</style>", nav_css + "\n</style>", 1)
 
+
+# Fzueli 13.0.1 — single navigation and single featured title.
+# Keep the featured series only in the cinematic hero; remove the redundant radar card.
+radar_start = html.find('<section class="section sintonia-radar')
+if radar_start >= 0:
+    radar_end = html.find('</section>', radar_start)
+    if radar_end < 0:
+        raise SystemExit("Sintonia duplicate section is incomplete; refusing unsafe removal.")
+    html = html[:radar_start] + html[radar_end + len('</section>'):]
+# The four category cards below the hero are the sole persistent primary navigation.
+# Remove the fixed bottom bar so the same four destinations are not shown twice.
+mobile_nav_start = html.find('<nav class="mobile-nav"')
+if mobile_nav_start >= 0:
+    mobile_nav_end = html.find('</nav>', mobile_nav_start)
+    if mobile_nav_end < 0:
+        raise SystemExit("Mobile navigation markup is incomplete; refusing unsafe removal.")
+    html = html[:mobile_nav_start] + html[mobile_nav_end + len('</nav>'):]
+single_nav_css = """
+/* Fzueli 13.0.1 — one primary navigation and one featured title */
+.mobile-nav{display:none!important}
+.wrap{padding-bottom:32px!important}
+.hero-sintonia{min-height:clamp(390px,42vw,560px)!important}
+.hero-sintonia-backdrop{background-position:center 34%}
+.home-category-nav.page-view.page-active{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}
+@media(max-width:800px){
+ .hero-sintonia{min-height:410px!important;margin:12px 0 18px!important}
+ .hero-sintonia .hero-copy{padding:24px 20px!important}
+ .home-category-nav.page-view.page-active{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .wrap{padding-bottom:28px!important}
+}
+@media(max-width:390px){
+ .hero-sintonia{min-height:390px!important}
+ .home-category{min-height:88px!important;padding:9px!important}
+}
+"""
+if "Fzueli 13.0.1 — one primary navigation and one featured title" not in html:
+    html = html.replace("</style>", single_nav_css + "\n</style>", 1)
+
 index_file.write_text(html, encoding="utf-8")
 print("Applied PWA install, offline status and global-search navigation improvements.")
 
