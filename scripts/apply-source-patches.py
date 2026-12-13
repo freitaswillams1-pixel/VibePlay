@@ -168,13 +168,17 @@ if "Fzueli 12.0.0 — PWA install and clear offline feedback" not in html:
 route_old = "function routePage(page,update=true){const known=pageTitles[page]?page:'home';let sectionPage=known==='films'||known==='series'?'catalog':known;pageSections.forEach(el=>el.classList.toggle('page-active',el.dataset.page===sectionPage));document.body.dataset.page=known;if(known==='clips'){loadCreatorClips(activeClipMode);}else{document.querySelectorAll('#vpFeed video').forEach(v=>v.pause());if(feedObserver){feedObserver.disconnect();feedObserver=null;}}catalogMode=known==='films'?'film':known==='series'?'series':'all';if(sectionPage==='catalog'){const t=document.getElementById('catalogPageTitle'),d=document.getElementById('catalogPageDescription'),e=document.getElementById('catalogEyebrow');if(t){t.textContent=known==='films'?'Filmes':'Séries';d.textContent=known==='films'?'Explore os filmes disponíveis, com informações de origem e reprodução.':'Explore séries, temporadas e episódios disponíveis.';e.textContent=known==='films'?'CINEMA FZUELI':'SÉRIES FZUELI';}render();}document.querySelectorAll('[data-page-link]').forEach(a=>{const on=a.dataset.pageLink===known;a.classList.toggle('current',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});if(update){const url=new URL(location.href);url.searchParams.set('page',known);history.pushState({page:known},'',url);}window.scrollTo({top:0,behavior:'instant'});closeNavMenu();}"
 route_new = "function routePage(page,update=true){\n   const known=Object.prototype.hasOwnProperty.call(pageTitles,page)?page:'home';\n   const sectionPage=(known==='films'||known==='series')?'catalog':known;\n   // Resolve from the live DOM on every navigation, not a potentially stale snapshot.\n   document.querySelectorAll('.wrap > section[data-page]').forEach(el=>{\n     el.classList.toggle('page-active',el.dataset.page===sectionPage);\n   });\n   document.body.dataset.page=known;\n   if(known==='clips'){loadCreatorClips(activeClipMode);}\n   else{document.querySelectorAll('#vpFeed video').forEach(v=>v.pause());if(feedObserver){feedObserver.disconnect();feedObserver=null;}}\n   catalogMode=known==='films'?'film':known==='series'?'series':'all';\n   if(sectionPage==='catalog'){\n     const t=document.getElementById('catalogPageTitle'),d=document.getElementById('catalogPageDescription'),e=document.getElementById('catalogEyebrow');\n     if(t){t.textContent=known==='films'?'Filmes':'Séries';d.textContent=known==='films'?'Explore os filmes disponíveis, com informações de origem e reprodução.':'Explore séries, temporadas e episódios disponíveis.';e.textContent=known==='films'?'CINEMA FZUELI':'SÉRIES FZUELI';}\n     render();\n   }\n   document.querySelectorAll('[data-page-link]').forEach(a=>{\n     const on=a.dataset.pageLink===known;\n     a.classList.toggle('current',on);a.classList.toggle('active',on);\n     if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');\n   });\n   if(update){const url=new URL(location.href);url.searchParams.set('page',known);history.pushState({page:known},'',url);}\n   window.scrollTo({top:0,behavior:'instant'});closeNavMenu();\n }"
 if route_new not in html:
-    if route_old not in html:
+    if route_old in html:
+        html = html.replace(route_old, route_new, 1)
+    elif "function routePage(page,update=true){" in html and "document.querySelectorAll('.wrap section[data-page]')" in html and "history.pushState" in html:
+        print("Reviewed live-DOM page router already present; preserving it.")
+    else:
         raise SystemExit("Expected page router was not found; refusing an unsafe navigation patch.")
-    html = html.replace(route_old, route_new, 1)
 capture = " // Navigation on the persistent mobile bar and home category tiles uses a real\n // document navigation. This bypasses stale SPA handlers and always resolves\n // the requested page from its URL on load.\n document.addEventListener('click',event=>{\n   const link=event.target.closest('.mobile-nav a[data-page-link], .home-category[data-page-link]');\n   if(!link)return;\n   event.preventDefault();event.stopImmediatePropagation();\n   window.location.assign(link.href);\n },true);\n"
 if capture.strip() not in html:
-    anchor = " // Home logo and CTAs navigate to independent pages."
-    if anchor not in html:
+    anchors = [" // Home logo and CTAs navigate to independent pages.", " // O logo usa o mesmo roteador delegado dos demais links."]
+    anchor = next((item for item in anchors if item in html), None)
+    if not anchor:
         raise SystemExit("Navigation insertion anchor missing; refusing an unsafe navigation patch.")
     html = html.replace(anchor, capture + anchor, 1)
 nav_css = "\n/* Fzueli 13.0.0 — home editorial e grids responsivos */\n.home-category-nav.page-view.page-active{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}\n.feature-ribbon.page-view.page-active{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}\n.hero-sintonia{width:100%;min-height:clamp(430px,42vw,590px);margin:18px 0 24px;border-radius:22px;align-items:flex-end}\n.hero-sintonia .hero-copy{max-width:650px}\n.mobile-nav{position:fixed!important;left:0;right:0;bottom:0;z-index:80!important;display:flex!important;padding-bottom:calc(9px + env(safe-area-inset-bottom))!important}\n.mobile-nav a{min-height:42px;justify-content:center}\n@media(max-width:800px){.home-category-nav.page-view.page-active{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}.feature-ribbon.page-view.page-active{grid-template-columns:1fr!important;gap:8px!important}.hero-sintonia{min-height:clamp(420px,75svh,560px);margin:12px 0 18px;border-radius:16px}.hero-sintonia .hero-copy{padding:25px 20px}.hero-sintonia .hero-copy h1{font-size:clamp(42px,11vw,60px)}.home-category{min-width:0;min-height:96px;padding:12px;gap:10px}.home-category .category-icon{width:44px;height:44px;flex-basis:44px;font-size:23px}.home-category b{font-size:15px}.home-category small{font-size:10px}.home-category i{font-size:22px}.wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom))}}\n@media(max-width:390px){.home-category-nav.page-view.page-active{gap:8px!important}.home-category{min-height:88px;padding:9px}.home-category .category-icon{width:38px;height:38px;flex-basis:38px}.home-category b{font-size:14px}.home-category small{font-size:9px}}\n"
@@ -190,27 +194,23 @@ if radar_start >= 0:
     if radar_end < 0:
         raise SystemExit("Sintonia duplicate section is incomplete; refusing unsafe removal.")
     html = html[:radar_start] + html[radar_end + len('</section>'):]
-# The four category cards below the hero are the sole persistent primary navigation.
-# Remove the fixed bottom bar so the same four destinations are not shown twice.
-mobile_nav_start = html.find('<nav class="mobile-nav"')
-if mobile_nav_start >= 0:
-    mobile_nav_end = html.find('</nav>', mobile_nav_start)
-    if mobile_nav_end < 0:
-        raise SystemExit("Mobile navigation markup is incomplete; refusing unsafe removal.")
-    html = html[:mobile_nav_start] + html[mobile_nav_end + len('</nav>'):]
+# Keep the fixed bottom navigation as the sole primary navigation.
+# Home category tiles are hidden to avoid duplicating the four destinations.
 single_nav_css = """
 /* Fzueli 13.0.1 — one primary navigation and one featured title */
 .mobile-nav{display:none!important}
 .wrap{padding-bottom:32px!important}
 .hero-sintonia{min-height:clamp(390px,42vw,560px)!important}
 .hero-sintonia-backdrop{background-position:center 34%}
-.home-category-nav.page-view.page-active{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}
-@media(max-width:800px){
- .hero-sintonia{min-height:410px!important;margin:12px 0 18px!important}
- .hero-sintonia .hero-copy{padding:24px 20px!important}
- .home-category-nav.page-view.page-active{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
- .wrap{padding-bottom:28px!important}
+.home-category-nav{display:none!important}
+@media(max-width:900px){
+ .mobile-nav{display:flex!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:999!important;justify-content:space-around!important;padding:8px 5px calc(9px + env(safe-area-inset-bottom))!important;background:#090e1df7!important;border-top:1px solid #34415d!important;backdrop-filter:blur(18px)}
+ .mobile-nav a{flex:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-height:48px!important;color:#aeb4c9!important;text-decoration:none!important;text-align:center!important;font-size:19px!important}
+ .mobile-nav a.active,.mobile-nav a[aria-current="page"]{color:#ff83bb!important}
+ .mobile-nav small{display:block!important;font-size:10px!important;font-weight:750!important}
+ .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 }
+@media(min-width:901px){.mobile-nav{display:none!important}}
 @media(max-width:390px){
  .hero-sintonia{min-height:390px!important}
  .home-category{min-height:88px!important;padding:9px!important}
@@ -293,7 +293,7 @@ else:
 final_html = index_file.read_text(encoding="utf-8")
 final_sw = sw_file.read_text(encoding="utf-8")
 final_server = target.read_text(encoding="utf-8")
-required_markers = ["Fzueli 12.0.0", "FZUELI CLIPS • 12.0.0", "hero-sintonia", "home-category-nav", 'data-page="home"', "/sw.js?v=12.0.0"]
+required_markers = ["Fzueli 12.0.0", "FZUELI CLIPS • 12.0.0", "hero-sintonia", "mobile-nav", 'data-page="home"', "/sw.js?v=12.0.0"]
 missing = [marker for marker in required_markers if marker not in final_html]
 if missing:
     raise SystemExit("Release validation failed; missing homepage markers: " + ", ".join(missing))
