@@ -298,11 +298,14 @@ jobs:
               }, headers=admin_headers)
               assert created_title.status_code == 200, created_title.text
               title_id = created_title.json()["id"]
-              # Simulate an older already-published title with no verified rights.
+              # Simulate an older already-published title with a local media file and no verified rights.
+              media_name = f"ci-rights-{title_id}.mp4"
+              media_path = server.MEDIA / media_name
+              media_path.write_bytes(b"test-video-bytes")
               with server.db() as con:
                   con.execute(
-                      "INSERT INTO episodes(title_id,title,episode_number,media_url,playback_type,duration_seconds,created_at) VALUES(?,?,?,?,?,?,?)",
-                      (title_id, "Episódio de teste", 1, "https://www.youtube-nocookie.com/embed/test-video", "youtube", 120, "2026-01-01T00:00:00+00:00")
+                      "INSERT INTO episodes(title_id,title,episode_number,media_file,playback_type,duration_seconds,created_at) VALUES(?,?,?,?,?,?,?)",
+                      (title_id, "Episódio de teste", 1, media_name, "file", 120, "2026-01-01T00:00:00+00:00")
                   )
                   con.execute("UPDATE titles SET published=1 WHERE id=?", (title_id,))
                   episode_id = con.execute("SELECT id FROM episodes WHERE title_id=?", (title_id,)).fetchone()[0]
@@ -311,6 +314,7 @@ jobs:
               assert all(item["id"] != title_id for item in blocked_catalog.json()), blocked_catalog.text
               assert client.get(f"/api/catalog/{title_id}").status_code == 404
               assert client.get(f"/api/episodes/{episode_id}/play").status_code == 404
+              assert client.get(f"/media/{media_name}").status_code == 404
 
               pending_rights = client.put(f"/api/admin/titles/{title_id}/rights", json={
                   "license_type": "Licença de teste",
@@ -337,6 +341,10 @@ jobs:
               assert any(item["id"] == title_id for item in authorized_catalog.json()), authorized_catalog.text
               assert client.get(f"/api/catalog/{title_id}").status_code == 200
               assert client.get(f"/api/episodes/{episode_id}/play").status_code == 200
+              protected_media = client.get(f"/media/{media_name}")
+              assert protected_media.status_code == 200, protected_media.text
+              assert protected_media.content == b"test-video-bytes"
+              media_path.unlink(missing_ok=True)
 
               post = client.post("/api/community/posts", json={"body": "Post de teste automatizado."}, headers=auth_headers)
               assert post.status_code == 200, post.text
