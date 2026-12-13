@@ -43,3 +43,52 @@ else:
     raise SystemExit(f"Expected database execute wrapper was not found; refusing an unsafe partial patch: {target}")
 
 target.write_text(source, encoding="utf-8")
+
+# Fzueli 11.0 release metadata and cache invalidation.
+app_root = target.parent
+for item in app_root.rglob('*'):
+    if not item.is_file() or item.suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.mp4', '.zip', '.woff', '.woff2'}:
+        continue
+    try:
+        text_content = item.read_text(encoding='utf-8')
+    except (UnicodeDecodeError, OSError):
+        continue
+    updated = text_content.replace('10.0.0', '11.0.0').replace('fzueli-shell-v10', 'fzueli-shell-v11')
+    if updated != text_content:
+        item.write_text(updated, encoding='utf-8')
+        print(f'Updated Fzueli 11.0 release metadata: {item}')
+
+# Read-only security gate: all application tables must have RLS enabled.
+readiness_old = '''    required = ["database_configured", "database_connection_ok", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured"]
+    return {"version":"11.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
+            "warnings":[k for k,v in checks.items() if not v]}
+'''
+readiness_new = '''    expected_tables = {
+        "titles", "episodes", "users", "sessions", "login_attempts", "follows",
+        "posts", "post_likes", "post_comments", "reports", "user_watchlist",
+        "watch_progress", "creator_videos", "creator_video_likes",
+        "creator_video_comments", "creator_video_reports", "creator_live_events",
+        "notifications", "content_rights",
+    }
+    rls_enabled = False
+    if USE_POSTGRES and database_connection_ok:
+        try:
+            with db() as con:
+                rls_rows = con.execute("SELECT c.relname, c.relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r'").fetchall()
+            rls_state = {row["relname"]: bool(row["relrowsecurity"]) for row in rls_rows}
+            rls_enabled = expected_tables.issubset(rls_state) and all(rls_state[name] for name in expected_tables)
+        except Exception:
+            rls_enabled = False
+    checks["rls_enabled_for_application_tables"] = rls_enabled
+    required = ["database_configured", "database_connection_ok", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured", "rls_enabled_for_application_tables"]
+    return {"version":"11.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
+            "warnings":[k for k,v in checks.items() if not v]}
+'''
+if readiness_old in source:
+    source = source.replace(readiness_old, readiness_new, 1)
+    target.write_text(source, encoding='utf-8')
+    print('Added read-only Supabase RLS readiness gate.')
+elif readiness_new in source:
+    print('Supabase RLS readiness gate already present.')
+else:
+    raise SystemExit('Expected readiness block not found; refusing partial release patch.')
