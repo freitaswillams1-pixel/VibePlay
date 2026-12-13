@@ -114,7 +114,7 @@ boot_new = """ document.querySelectorAll('[data-feed-mode]').forEach(b=>b.addEve
  });
  // Keep a cached app shell available; API data and video playback still need connectivity.
  if('serviceWorker' in navigator){
-   window.addEventListener('load',()=>navigator.serviceWorker.register('/static/sw.js').catch(()=>{}),{once:true});
+   window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}),{once:true});
  }
  const fzNetworkStatus=document.getElementById('fzNetworkStatus');
  function fzUpdateNetworkStatus(){
@@ -210,3 +210,17 @@ elif readiness_new in source:
     print('Supabase RLS readiness gate already present.')
 else:
     raise SystemExit('Expected readiness block not found; refusing partial release patch.')
+
+
+# Root-scope service worker: /static/sw.js defaults to /static/ and cannot control the app shell.
+source = target.read_text(encoding="utf-8")
+service_worker_route = '''@app.get("/sw.js", include_in_schema=False)
+def fzueli_service_worker():
+    return FileResponse(STATIC / "sw.js", media_type="application/javascript", headers={"Service-Worker-Allowed": "/"})
+'''
+if '@app.get("/sw.js", include_in_schema=False)' not in source:
+    source = source.rstrip() + "\n\n" + service_worker_route
+    target.write_text(source, encoding="utf-8")
+    print("Added root-scoped PWA service worker route.")
+else:
+    print("Root-scoped PWA service worker route already present.")
