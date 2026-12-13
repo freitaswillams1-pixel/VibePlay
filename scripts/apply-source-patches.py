@@ -53,7 +53,10 @@ for item in app_root.rglob('*'):
         text_content = item.read_text(encoding='utf-8')
     except (UnicodeDecodeError, OSError):
         continue
-    updated = text_content.replace('10.0.0', '11.0.0').replace('fzueli-shell-v10', 'fzueli-shell-v11')
+    updated = (text_content.replace('10.0.0', '11.0.0')
+                .replace('Fzueli 10.0', 'Fzueli 11.0')
+                .replace('FZUELI CLIPS • 10.0', 'FZUELI CLIPS • 11.0')
+                .replace('fzueli-shell-v10', 'fzueli-shell-v11'))
     if updated != text_content:
         item.write_text(updated, encoding='utf-8')
         print(f'Updated Fzueli 11.0 release metadata: {item}')
