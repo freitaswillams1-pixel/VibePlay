@@ -60,7 +60,7 @@ for item in app_root.rglob('*'):
 
 # Read-only security gate: all application tables must have RLS enabled.
 readiness_old = '''    required = ["database_configured", "database_connection_ok", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured"]
-    return {"version":"11.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
+    return {"version":"10.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
             "warnings":[k for k,v in checks.items() if not v]}
 '''
 readiness_new = '''    expected_tables = {
