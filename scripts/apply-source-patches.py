@@ -202,7 +202,7 @@ single_nav_css = """
 .wrap{padding-bottom:32px!important}
 .hero-sintonia{min-height:clamp(390px,42vw,560px)!important}
 .hero-sintonia-backdrop{background-position:center 34%}
-.home-category-nav{display:none!important}
+.home-category-nav,.home-category-nav.page-view.page-active{display:none!important}
 @media(max-width:900px){
  .mobile-nav{display:flex!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:999!important;justify-content:space-around!important;padding:8px 5px calc(9px + env(safe-area-inset-bottom))!important;background:#090e1df7!important;border-top:1px solid #34415d!important;backdrop-filter:blur(18px)}
  .mobile-nav a{flex:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-height:48px!important;color:#aeb4c9!important;text-decoration:none!important;text-align:center!important;font-size:19px!important}
