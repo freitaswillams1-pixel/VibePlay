@@ -46,7 +46,7 @@ jobs:
               "private_key": re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
               "github_token": re.compile(rb"(?:ghp_|github_pat_)[A-Za-z0-9_]{20,}"),
               "aws_access_key": re.compile(rb"AKIA[0-9A-Z]{16}"),
-              "r2_secret_assignment": re.compile(rb"R2_SECRET_ACCESS_KEY\s*=\s*\S{20,}"),
+              "r2_secret_assignment": re.compile(rb"R2_SECRET_ACCESS_KEY\s*=\s*([^\r\n#]+)"),
               "supabase_database_url": re.compile(rb"SUPABASE_DB_URL\s*=\s*postgres(?:ql)?://[^:\s]+:[^@\s]+@"),
               "embedded_database_url": re.compile(rb"postgres(?:ql)?://[^:\s]+:[^@\s]+@[^/\s]+"),
               "jwt_credential": re.compile(rb"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
@@ -74,7 +74,14 @@ jobs:
                       pass
               for name, content in candidates:
                   for label, pattern in patterns.items():
-                      if pattern.search(content):
+                      if label == "r2_secret_assignment":
+                          placeholders = (b"your", b"replace", b"placeholder", b"example", b"change_me", b"changeme", b"insert", b"put_", b"secret_here", b"xxxx", b"dummy", b"none", b"null")
+                          for match in pattern.finditer(content):
+                              value = match.group(1).strip().strip(b"\\\"'")
+                              lowered = value.lower()
+                              if len(value) >= 20 and not value.startswith((b"os.getenv", b"os.environ")) and not any(marker in lowered for marker in placeholders):
+                                  findings.append(f"{name}: {label}")
+                      elif pattern.search(content):
                           findings.append(f"{name}: {label}")
           if findings:
               print("Potential exposed credentials detected (values intentionally redacted):")
