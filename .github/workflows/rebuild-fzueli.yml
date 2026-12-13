@@ -1,9 +1,10 @@
-name: Rebuild Fzueli 10.0.0
+name: Build and verify Fzueli candidate
 
 on:
   push:
     branches:
       - rebuild/fzueli-clean
+      - release/fzueli-11.0.0
   workflow_dispatch:
 
 concurrency:
@@ -21,7 +22,7 @@ jobs:
       - name: Checkout reconstruction branch
         uses: actions/checkout@v4
         with:
-          ref: rebuild/fzueli-clean
+          ref: ${{ github.ref_name }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -66,10 +67,13 @@ jobs:
           if not root_blueprint.is_file():
               raise SystemExit("Root Render blueprint is missing")
           content = root_blueprint.read_text(encoding="utf-8")
-          if "Fzueli-source-10.0.0-novo.zip" not in content:
-              raise SystemExit("Root Render blueprint does not reference the current source ZIP")
-          if "apt-get install -y --no-install-recommends ffmpeg" not in content:
-              raise SystemExit("FFmpeg/FFprobe dependency missing from root Render blueprint")
+          if "runtime: docker" not in content or "dockerfilePath: ./Dockerfile" not in content:
+              raise SystemExit("Root Render blueprint must use the Dockerfile runtime")
+          if not Path("Dockerfile").is_file():
+              raise SystemExit("Dockerfile is missing")
+          dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
+          if "ffmpeg" not in dockerfile:
+              raise SystemExit("FFmpeg dependency missing from Dockerfile")
           blueprint.write_text(content, encoding="utf-8")
           print("Source extracted, path-checked and secondary Render blueprint synchronized.")
           PY
@@ -95,11 +99,9 @@ jobs:
           if not Path("app/static/manifest.webmanifest").is_file():
               raise SystemExit("PWA manifest missing")
           blueprint = Path("app/render.yaml").read_text(encoding="utf-8")
-          if "Fzueli-source-10.0.0-novo.zip" not in blueprint:
-              raise SystemExit("Secondary Render blueprint references the wrong ZIP")
-          if "apt-get install -y --no-install-recommends ffmpeg" not in blueprint:
-              raise SystemExit("Secondary Render blueprint is missing FFmpeg")
-          print("Python compilation, HTML parsing, PWA manifest and Render blueprint checks passed.")
+          if "runtime: docker" not in blueprint or "dockerfilePath: ./Dockerfile" not in blueprint:
+              raise SystemExit("Secondary Render blueprint does not match the Docker runtime")
+          print("Python compilation, HTML parsing, PWA manifest and Docker blueprint checks passed.")
           PY
 
           python - <<'PY'
@@ -247,5 +249,5 @@ jobs:
             echo "No source changes to commit."
           else
             git commit -m "Rebuild and verify Fzueli 10.0.0 source"
-            git push origin HEAD:rebuild/fzueli-clean
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
