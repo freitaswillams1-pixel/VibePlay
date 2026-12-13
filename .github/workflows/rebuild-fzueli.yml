@@ -53,15 +53,16 @@ jobs:
                   raise SystemExit(f"Missing required source file: {file}")
 
           blueprint = destination / "render.yaml"
-          if blueprint.is_file():
-              content = blueprint.read_text(encoding="utf-8")
-              content = content.replace("Fzueli-source-10.0.0.zip", "Fzueli-source-10.0.0-novo.zip")
-              if "apt-get install -y --no-install-recommends ffmpeg" not in content:
-                  raise SystemExit("FFmpeg/FFprobe dependency missing from app/render.yaml")
-              if "Fzueli-source-10.0.0-novo.zip" not in content:
-                  raise SystemExit("app/render.yaml does not reference the current source ZIP")
-              blueprint.write_text(content, encoding="utf-8")
-          print("Source extracted, path-checked and Render blueprint normalized.")
+          root_blueprint = Path("render.yaml")
+          if not root_blueprint.is_file():
+              raise SystemExit("Root Render blueprint is missing")
+          content = root_blueprint.read_text(encoding="utf-8")
+          if "Fzueli-source-10.0.0-novo.zip" not in content:
+              raise SystemExit("Root Render blueprint does not reference the current source ZIP")
+          if "apt-get install -y --no-install-recommends ffmpeg" not in content:
+              raise SystemExit("FFmpeg/FFprobe dependency missing from root Render blueprint")
+          blueprint.write_text(content, encoding="utf-8")
+          print("Source extracted, path-checked and secondary Render blueprint synchronized.")
           PY
 
       - name: Install dependencies and run automated checks
@@ -82,7 +83,12 @@ jobs:
           parser.close()
           if not (Path("app/static/manifest.webmanifest").is_file()):
               raise SystemExit("PWA manifest missing")
-          print("Python compilation, HTML parsing and PWA manifest checks passed.")
+          blueprint = Path("app/render.yaml").read_text(encoding="utf-8")
+          if "Fzueli-source-10.0.0-novo.zip" not in blueprint:
+              raise SystemExit("Secondary Render blueprint references the wrong ZIP")
+          if "apt-get install -y --no-install-recommends ffmpeg" not in blueprint:
+              raise SystemExit("Secondary Render blueprint is missing FFmpeg")
+          print("Python compilation, HTML parsing, PWA manifest and Render blueprint checks passed.")
           PY
 
           python - <<'PY'
