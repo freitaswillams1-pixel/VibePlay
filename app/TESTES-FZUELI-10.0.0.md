@@ -1,4 +1,4 @@
-# Testes locais — Fzueli 11.0.0
+# Testes locais — Fzueli 11.1.0
 
 ## Verificações executadas nesta preparação
 - [x] Integridade do ZIP original 9.0.1 confirmada antes da edição.
@@ -8,9 +8,9 @@
 - [x] Manifesto PWA validado como JSON e ícone novo encontrado.
 - [x] Rota `/static` adicionada após teste revelar que capas/ícone retornavam 404 no caminho antigo.
 - [x] Smoke test HTTP: `/`, `/manifest.webmanifest`, `/static/posters/fzueli-icon.svg`, `/static/posters/morevna.svg`, `/art/fzueli-10-hero.svg` e `/sw.js` responderam 200.
-- [x] `/api/health` e `/api/system/readiness` responderam 200 e informaram a versão 11.0.0.
+- [x] `/api/health` e `/api/system/readiness` responderam 200 e informaram a versão 11.1.0.
 - [x] `/api/catalog` respondeu 200 e retornou 33 títulos no banco temporário de teste.
-- [x] Versão da API e endpoints de saúde/readiness alinhados em 11.0.0.
+- [x] Versão da API e endpoints de saúde/readiness alinhados em 11.1.0.
 - [x] Referências do service worker atualizadas para o cache Fzueli 10.
 
 ## Ainda precisa ser testado após publicar

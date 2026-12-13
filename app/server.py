@@ -48,7 +48,7 @@ LIVEKIT_API_SECRET = os.getenv("LIVEKIT_API_SECRET", "").strip()
 LIVEKIT_CONFIGURED = bool(LIVEKIT_URL and LIVEKIT_API_KEY and LIVEKIT_API_SECRET)
 FFMPEG = os.getenv("FFMPEG_PATH", "ffmpeg")
 
-app = FastAPI(title="Fzueli API", version="11.0.0", description="Plataforma imersiva de entretenimento, vídeos e comunidade Fzueli")
+app = FastAPI(title="Fzueli API", version="11.1.0", description="Plataforma imersiva de entretenimento, vídeos e comunidade Fzueli")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:8000").split(","),
@@ -845,7 +845,7 @@ def _creator_play_url(name: str) -> str:
 
 @app.get("/api/health")
 def health():
-    return {"status":"ok", "service":"fzueli-api", "version":"11.0.0", "database":{"provider":"supabase-postgres" if USE_POSTGRES else "sqlite","supabase_postgres_configured":USE_POSTGRES}, "storage":{"provider":"cloudflare-r2" if R2_CONFIGURED else "disabled", "r2_configured":R2_CONFIGURED},
+    return {"status":"ok", "service":"fzueli-api", "version":"11.1.0", "database":{"provider":"supabase-postgres" if USE_POSTGRES else "sqlite","supabase_postgres_configured":USE_POSTGRES}, "storage":{"provider":"cloudflare-r2" if R2_CONFIGURED else "disabled", "r2_configured":R2_CONFIGURED},
             "features":{"catalog":True,"internal_player":True,"accounts":True,"account_sync":True,
             "profiles":True,"community_posts":True,"comments":True,"likes":True,"follows":True,
             "reports":True,"content_rights_registry":True,"watchlist_sync":True,"watch_progress_sync":True,"admin_catalog":True,

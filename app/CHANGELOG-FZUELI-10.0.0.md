@@ -1,4 +1,4 @@
-# Fzueli 11.0.0 — primeira reformulação de marca e experiência
+# Fzueli 11.1.0 — primeira reformulação de marca e experiência
 
 ## Implementado nesta etapa
 - Nova identidade pública Fzueli no site e nos metadados da PWA.
@@ -8,7 +8,7 @@
 - Barra de progresso de leitura e cabeçalho com estado de rolagem.
 - Transições discretas e respeito à preferência de movimento reduzido do sistema.
 - Cache do service worker atualizado para evitar misturar arquivos antigos com a nova identidade.
-- Metadados de API e endpoints de saúde/readiness atualizados para 11.0.0.
+- Metadados de API e endpoints de saúde/readiness atualizados para 11.1.0.
 - Rota explícita `/static` adicionada para servir capas e ícones usados pela interface/PWA.
 
 ## Preservado
