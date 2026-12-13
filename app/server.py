@@ -1882,6 +1882,44 @@ def admin_resolve_creator_report(report_id:int):
     return {"message":"Denúncia resolvida."}
 
 
-app.mount("/media", StaticFiles(directory=MEDIA), name="media")
+@app.get("/media/{media_path:path}")
+def serve_published_media(media_path: str):
+    relative = Path(media_path)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise HTTPException(404, "Arquivo de mídia não encontrado.")
+    target = (MEDIA / relative).resolve()
+    if MEDIA.resolve() not in target.parents or not target.is_file():
+        raise HTTPException(404, "Arquivo de mídia não encontrado.")
+    requested = Path(media_path)
+    with db() as con:
+        episodes = con.execute(
+            """SELECT e.title_id,e.media_file,e.audio_tracks_json,e.subtitle_tracks_json
+               FROM episodes e JOIN titles t ON t.id=e.title_id
+               WHERE t.published=1"""
+        ).fetchall()
+        for episode in episodes:
+            stored = Path(str(episode["media_file"] or ""))
+            exact_media = bool(episode["media_file"]) and requested == stored
+            hls_segment = (
+                stored.suffix.lower() == ".m3u8"
+                and stored.parent != Path(".")
+                and requested.parent == stored.parent
+            )
+            tracks = episode_track_metadata(
+                episode["media_file"],
+                episode["audio_tracks_json"],
+                episode["subtitle_tracks_json"]
+            )
+            track_paths = [
+                str(track.get("url", "")).split("?", 1)[0]
+                for track in (tracks.get("audio_tracks", []) + tracks.get("subtitle_tracks", []))
+            ]
+            listed_track = f"/media/{media_path}" in track_paths
+            if (exact_media or hls_segment or listed_track) and _has_verified_streaming_rights(con, episode["title_id"]):
+                return FileResponse(target, headers={"Cache-Control": "private, no-store"})
+    raise HTTPException(404, "Arquivo de mídia não encontrado.")
+
+
+
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/", StaticFiles(directory=STATIC, html=True), name="site")
