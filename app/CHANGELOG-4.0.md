@@ -1,0 +1,12 @@
+# Changelog — VibePlay 4.0.0
+- API versionada como 4.0.0.
+- Migração aditiva SQLite para usuários, sessões, seguidores, publicações, curtidas, comentários, denúncias, watchlist e progresso.
+- Cadastro, login, logout, perfil público e edição de perfil.
+- Feed comunitário com publicações textuais, curtidas, comentários e seguidores.
+- Denúncias e rotas administrativas de moderação.
+- Estatísticas básicas administrativas.
+- Sincronização autenticada de favoritos e progresso.
+- Página dedicada de comunidade integrada à navegação do streaming.
+- Player com busca de 10 segundos e seleção de níveis HLS quando suportados.
+- Preservado catálogo de origem: 29 títulos e 39 episódios.
+- Upload público de vídeos, lives e anúncios continuam desativados por segurança/infraestrutura.

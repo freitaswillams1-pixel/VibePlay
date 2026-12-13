@@ -1,0 +1,251 @@
+name: Rebuild Fzueli 10.0.0
+
+on:
+  push:
+    branches:
+      - rebuild/fzueli-clean
+  workflow_dispatch:
+
+concurrency:
+  group: fzueli-rebuild-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout reconstruction branch
+        uses: actions/checkout@v4
+        with:
+          ref: rebuild/fzueli-clean
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Extract and normalize Fzueli source
+        run: |
+          python - <<'PY'
+          import stat
+          import zipfile
+          from pathlib import Path
+
+          archive = Path("Fzueli-source-10.0.0-novo.zip")
+          destination = Path("app")
+          destination.mkdir(exist_ok=True)
+          if not archive.is_file():
+              raise SystemExit("Source ZIP not found")
+
+          root = destination.resolve()
+          with zipfile.ZipFile(archive) as source:
+              for item in source.infolist():
+                  target = (destination / item.filename).resolve()
+                  if not target.is_relative_to(root):
+                      raise SystemExit(f"Unsafe ZIP path detected: {item.filename}")
+                  if stat.S_ISLNK(item.external_attr >> 16):
+                      raise SystemExit(f"Symbolic link is not allowed in source ZIP: {item.filename}")
+              source.extractall(destination)
+
+          required = [destination / "server.py", destination / "requirements.txt", destination / "static" / "index.html"]
+          for file in required:
+              if not file.is_file():
+                  raise SystemExit(f"Missing required source file: {file}")
+
+          blueprint = destination / "render.yaml"
+          root_blueprint = Path("render.yaml")
+          if not root_blueprint.is_file():
+              raise SystemExit("Root Render blueprint is missing")
+          content = root_blueprint.read_text(encoding="utf-8")
+          if "Fzueli-source-10.0.0-novo.zip" not in content:
+              raise SystemExit("Root Render blueprint does not reference the current source ZIP")
+          if "apt-get install -y --no-install-recommends ffmpeg" not in content:
+              raise SystemExit("FFmpeg/FFprobe dependency missing from root Render blueprint")
+          blueprint.write_text(content, encoding="utf-8")
+          print("Source extracted, path-checked and secondary Render blueprint synchronized.")
+          PY
+          python scripts/apply-source-patches.py app
+
+      - name: Install dependencies and run automated checks
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r app/requirements.txt httpx
+          python -m compileall -q app
+
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class DocumentCheck(HTMLParser):
+              pass
+
+          html = Path("app/static/index.html").read_text(encoding="utf-8")
+          parser = DocumentCheck()
+          parser.feed(html)
+          parser.close()
+          if not Path("app/static/manifest.webmanifest").is_file():
+              raise SystemExit("PWA manifest missing")
+          blueprint = Path("app/render.yaml").read_text(encoding="utf-8")
+          if "Fzueli-source-10.0.0-novo.zip" not in blueprint:
+              raise SystemExit("Secondary Render blueprint references the wrong ZIP")
+          if "apt-get install -y --no-install-recommends ffmpeg" not in blueprint:
+              raise SystemExit("Secondary Render blueprint is missing FFmpeg")
+          print("Python compilation, HTML parsing, PWA manifest and Render blueprint checks passed.")
+          PY
+
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class ScriptCollector(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.current = None
+                  self.scripts = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      attrs = dict(attrs)
+                      if not attrs.get("src") and attrs.get("type", "").lower() not in {"application/ld+json", "application/json"}:
+                          self.current = []
+
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.current is not None:
+                      self.scripts.append("".join(self.current))
+                      self.current = None
+
+          output = Path("/tmp/fzueli-inline-js")
+          output.mkdir(exist_ok=True)
+          count = 0
+          for html_file in Path("app/static").rglob("*.html"):
+              parser = ScriptCollector()
+              parser.feed(html_file.read_text(encoding="utf-8"))
+              parser.close()
+              for index, script in enumerate(parser.scripts):
+                  (output / f"{html_file.stem}-{index}.js").write_text(script, encoding="utf-8")
+                  count += 1
+          if not count:
+              raise SystemExit("No inline JavaScript found to validate")
+          print(f"Extracted {count} inline JavaScript blocks for syntax validation.")
+          PY
+
+          find /tmp/fzueli-inline-js -name '*.js' -print0 | xargs -0 -r -n1 node --check
+          echo "Inline JavaScript syntax checks passed."
+
+          python - <<'PY'
+          import os
+          import tempfile
+          from pathlib import Path
+
+          db_file = Path(tempfile.gettempdir()) / "fzueli-ci-smoke.sqlite3"
+          if db_file.exists():
+              db_file.unlink()
+          os.environ["DATABASE_PATH"] = str(db_file)
+          os.environ["VIBEPLAY_SKIP_SEED"] = "false"
+          os.environ["VIBEPLAY_ADMIN_KEY"] = "ci-test-key"
+
+          from fastapi.testclient import TestClient
+          import sys
+          sys.path.insert(0, str(Path("app").resolve()))
+          import server
+
+          with TestClient(server.app) as client:
+              health = client.get("/api/health")
+              assert health.status_code == 200, health.text
+              assert health.json()["version"] == "10.0.0", health.text
+
+              catalog = client.get("/api/catalog")
+              assert catalog.status_code == 200, catalog.text
+              assert isinstance(catalog.json(), list) and len(catalog.json()) > 0, catalog.text
+
+              readiness = client.get("/api/system/readiness")
+              assert readiness.status_code == 200, readiness.text
+              assert readiness.json()["checks"]["database_connection_ok"] is True, readiness.text
+
+              registration = client.post("/api/auth/register", json={
+                  "username": "ci_user",
+                  "display_name": "CI User",
+                  "email": "ci@example.test",
+                  "password": "StrongPass123!",
+                  "accept_terms": True,
+              })
+              assert registration.status_code == 200, registration.text
+              token = registration.json()["token"]
+              auth_headers = {"Authorization": f"Bearer {token}"}
+              profile = client.get("/api/me", headers=auth_headers)
+              assert profile.status_code == 200, profile.text
+              assert profile.json()["user"]["username"] == "ci_user"
+
+              login = client.post("/api/auth/login", json={
+                  "login": "ci_user",
+                  "password": "StrongPass123!",
+              })
+              assert login.status_code == 200, login.text
+
+              post = client.post("/api/community/posts", json={"body": "Post de teste automatizado."}, headers=auth_headers)
+              assert post.status_code == 200, post.text
+              feed = client.get("/api/community/feed", headers=auth_headers)
+              assert feed.status_code == 200, feed.text
+              assert any(item["id"] == post.json()["id"] for item in feed.json())
+
+              dashboard = client.get("/api/creator/dashboard", headers=auth_headers)
+              assert dashboard.status_code == 200, dashboard.text
+              assert dashboard.json()["uploads_enabled"] is False
+
+              # Comments stay private until a moderator approves the creator video.
+              with server.db() as con:
+                  pending_video = con.execute(
+                      "INSERT INTO creator_videos(user_id,title,description,file_name,mime_type,size_bytes,duration_seconds,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+                      (profile.json()["user"]["id"], "Vídeo pendente", "", "r2://ci/pending.mp4", "video/mp4", 1024, 30, "pending", "2026-01-01T00:00:00+00:00")
+                  ).lastrowid
+              pending_comments = client.get(f"/api/creator/videos/{pending_video}/comments")
+              assert pending_comments.status_code == 404, pending_comments.text
+              hidden_comment = client.post(
+                  f"/api/creator/videos/{pending_video}/comments",
+                  json={"body": "Comentário não deve ser publicado."},
+                  headers=auth_headers,
+              )
+              assert hidden_comment.status_code == 404, hidden_comment.text
+              with server.db() as con:
+                  con.execute("UPDATE creator_videos SET status='approved' WHERE id=?", (pending_video,))
+              approved_comments = client.get(f"/api/creator/videos/{pending_video}/comments")
+              assert approved_comments.status_code == 200 and approved_comments.json() == [], approved_comments.text
+              with server.db() as con:
+                  con.execute("UPDATE creator_videos SET status='rejected' WHERE id=?", (pending_video,))
+              rejected_comments = client.get(f"/api/creator/videos/{pending_video}/comments")
+              assert rejected_comments.status_code == 404, rejected_comments.text
+
+              home = client.get("/")
+              assert home.status_code == 200, home.text[:300]
+              manifest = client.get("/manifest.webmanifest")
+              assert manifest.status_code == 200, manifest.text[:300]
+
+          print("API tests passed: health, catalog, readiness, auth, community, creator dashboard, moderation privacy, homepage and PWA manifest.")
+          if db_file.exists():
+              db_file.unlink()
+          PY
+
+      - name: Commit extracted and verified source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+          else
+            git commit -m "Rebuild and verify Fzueli 10.0.0 source"
+            git push origin HEAD:rebuild/fzueli-clean
+          fi
