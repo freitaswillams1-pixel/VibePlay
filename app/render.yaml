@@ -3,7 +3,7 @@ services:
     name: vibeplay-api
     runtime: python
     plan: free
-    buildCommand: apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* && mkdir -p app && python -c "import zipfile; zipfile.ZipFile('Fzueli-source-10.0.0-novo.zip').extractall('app')" && pip install -r app/requirements.txt
+    buildCommand: apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* && mkdir -p app && python -c "import zipfile; zipfile.ZipFile('Fzueli-source-10.0.0-novo.zip').extractall('app')" && python scripts/apply-source-patches.py app && pip install -r app/requirements.txt
     startCommand: cd app && uvicorn server:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
