@@ -174,7 +174,7 @@ if route_new not in html:
         print("Reviewed live-DOM page router already present; preserving it.")
     else:
         raise SystemExit("Expected page router was not found; refusing an unsafe navigation patch.")
-capture = " // Navigation on the persistent mobile bar and home category tiles uses a real\n // document navigation. This bypasses stale SPA handlers and always resolves\n // the requested page from its URL on load.\n document.addEventListener('click',event=>{\n   const link=event.target.closest('.mobile-nav a[data-page-link], .home-category[data-page-link]');\n   if(!link)return;\n   event.preventDefault();event.stopImmediatePropagation();\n   window.location.assign(link.href);\n },true);\n"
+capture = " // One authoritative navigation handler for the fixed bar and the hamburger menu.\n // It invokes the SPA router directly and prevents competing handlers/default reloads.\n document.addEventListener('click',event=>{\n   const link=event.target.closest('.mobile-nav a[data-page-link], .menu-links a[data-page-link]');\n   if(!link)return;\n   const page=link.dataset.pageLink;\n   if(!Object.prototype.hasOwnProperty.call(pageTitles,page))return;\n   event.preventDefault();event.stopImmediatePropagation();\n   routePage(page,true);\n },true);\n"
 if capture.strip() not in html:
     anchors = [" // Home logo and CTAs navigate to independent pages.", " // O logo usa o mesmo roteador delegado dos demais links."]
     anchor = next((item for item in anchors if item in html), None)
@@ -219,6 +219,25 @@ single_nav_css = """
 if "Fzueli 13.0.1 — one primary navigation and one featured title" not in html:
     html = html.replace("</style>", single_nav_css + "\n</style>", 1)
 
+
+# Final navigation layer is deliberately placed after every existing stylesheet.
+# This prevents legacy CSS appended by earlier release patches from winning.
+final_navigation = """
+<style id="fzueli-final-navigation-133">
+.mobile-nav{display:none!important}
+@media(max-width:900px){
+ .mobile-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:center!important;gap:5px!important;position:fixed!important;inset:auto 10px calc(8px + env(safe-area-inset-bottom)) 10px!important;z-index:1000!important;padding:8px!important;border:1px solid #ffffff24!important;border-radius:22px!important;background:linear-gradient(135deg,#171a2cf2,#0c1020f5)!important;box-shadow:0 12px 38px #0009, inset 0 1px #ffffff12!important;backdrop-filter:blur(22px)!important}
+ .mobile-nav a{display:flex!important;min-width:0!important;min-height:58px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:6px 2px!important;border:1px solid transparent!important;border-radius:15px!important;color:#aeb8ce!important;text-decoration:none!important;font-size:21px!important;line-height:1!important;transition:background .18s ease,color .18s ease,transform .18s ease!important}
+ .mobile-nav a small{display:block!important;font-size:10px!important;font-weight:800!important;letter-spacing:.1px!important}
+ .mobile-nav a.active,.mobile-nav a.current,.mobile-nav a[aria-current="page"]{color:#fff!important;background:linear-gradient(135deg,#ff4f9a,#805eff)!important;border-color:#ffffff38!important;box-shadow:0 5px 18px #9d4dba55!important}
+ .wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+ body[data-page="clips"] .mobile-nav{z-index:1000!important}
+}
+@media(min-width:901px){.mobile-nav{display:none!important}}
+</style>
+"""
+if 'id="fzueli-final-navigation-133"' not in html:
+    html = html.replace("</head>", final_navigation + "\\n</head>", 1)
 index_file.write_text(html, encoding="utf-8")
 print("Applied PWA install, offline status and global-search navigation improvements.")
 
