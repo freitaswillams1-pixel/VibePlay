@@ -526,7 +526,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
  });
  // Keep a cached app shell available; API data and video playback still need connectivity.
  if('serviceWorker' in navigator){
-   window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js?v=12.0.0',{scope:'/',updateViaCache:'none'}).catch(()=>{}),{once:true});
+   window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js?v=13.2.0',{scope:'/',updateViaCache:'none'}).catch(()=>{}),{once:true});
  }
  const fzNetworkStatus=document.getElementById('fzNetworkStatus');
  function fzUpdateNetworkStatus(){
