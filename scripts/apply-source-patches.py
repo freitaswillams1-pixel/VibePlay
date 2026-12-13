@@ -23,7 +23,21 @@ def creator_comments(video_id:int):
 if new in source:
     print(f"Already patched: {target}")
 elif old in source:
-    target.write_text(source.replace(old, new, 1), encoding="utf-8")
+    source = source.replace(old, new, 1)
     print(f"Applied moderation privacy fix: {target}")
 else:
     raise SystemExit(f"Expected comments route was not found; refusing an unsafe partial patch: {target}")
+
+# psycopg 3 treats percent signs as parameter placeholders even in SQL
+# statements without parameters. Escape literal LIKE wildcards as %%.
+bad_sql = '''con.execute("UPDATE titles SET published=0 WHERE title LIKE '%Frutópolis%' OR title LIKE '%Madrugada Maluca%' OR title LIKE '%Banana%'")'''
+good_sql = '''con.execute("UPDATE titles SET published=0 WHERE title LIKE '%%Frutópolis%%' OR title LIKE '%%Madrugada Maluca%%' OR title LIKE '%%Banana%%'")'''
+if good_sql in source:
+    print(f"Already patched PostgreSQL LIKE wildcards: {target}")
+elif bad_sql in source:
+    source = source.replace(bad_sql, good_sql, 1)
+    print(f"Escaped PostgreSQL LIKE wildcards: {target}")
+else:
+    raise SystemExit(f"Expected catalog seed SQL was not found; refusing an unsafe partial patch: {target}")
+
+target.write_text(source, encoding="utf-8")
