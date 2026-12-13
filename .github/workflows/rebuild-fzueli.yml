@@ -24,6 +24,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Extract and normalize Fzueli source
         run: |
           python - <<'PY'
@@ -89,6 +94,50 @@ jobs:
           if "apt-get install -y --no-install-recommends ffmpeg" not in blueprint:
               raise SystemExit("Secondary Render blueprint is missing FFmpeg")
           print("Python compilation, HTML parsing, PWA manifest and Render blueprint checks passed.")
+
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class ScriptCollector(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.current = None
+                  self.parts = []
+                  self.scripts = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      attrs = dict(attrs)
+                      if not attrs.get("src") and attrs.get("type", "").lower() not in {"application/ld+json", "application/json"}:
+                          self.current = []
+
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.current is not None:
+                      self.scripts.append("".join(self.current))
+                      self.current = None
+
+          output = Path("/tmp/fzueli-inline-js")
+          output.mkdir(exist_ok=True)
+          count = 0
+          for html_file in Path("app/static").rglob("*.html"):
+              parser = ScriptCollector()
+              parser.feed(html_file.read_text(encoding="utf-8"))
+              parser.close()
+              for index, script in enumerate(parser.scripts):
+                  target = output / f"{html_file.stem}-{index}.js"
+                  target.write_text(script, encoding="utf-8")
+                  count += 1
+          if not count:
+              raise SystemExit("No inline JavaScript found to validate")
+          print(f"Extracted {count} inline JavaScript blocks for syntax validation.")
+          PY
+          find /tmp/fzueli-inline-js -name '*.js' -print0 | xargs -0 -r -n1 node --check
+          echo "Inline JavaScript syntax checks passed."
           PY
 
           python - <<'PY'
@@ -120,6 +169,36 @@ jobs:
               readiness = client.get("/api/system/readiness")
               assert readiness.status_code == 200, readiness.text
               assert readiness.json()["checks"]["database_connection_ok"] is True, readiness.text
+
+              registration = client.post("/api/auth/register", json={
+                  "username": "ci_user",
+                  "display_name": "CI User",
+                  "email": "ci@example.test",
+                  "password": "StrongPass123!",
+                  "accept_terms": True,
+              })
+              assert registration.status_code == 200, registration.text
+              token = registration.json()["token"]
+              auth_headers = {"Authorization": f"Bearer {token}"}
+              profile = client.get("/api/me", headers=auth_headers)
+              assert profile.status_code == 200, profile.text
+              assert profile.json()["user"]["username"] == "ci_user"
+
+              login = client.post("/api/auth/login", json={
+                  "login": "ci_user",
+                  "password": "StrongPass123!",
+              })
+              assert login.status_code == 200, login.text
+
+              post = client.post("/api/community/posts", json={"body": "Post de teste automatizado."}, headers=auth_headers)
+              assert post.status_code == 200, post.text
+              feed = client.get("/api/community/feed", headers=auth_headers)
+              assert feed.status_code == 200, feed.text
+              assert any(item["id"] == post.json()["id"] for item in feed.json())
+
+              dashboard = client.get("/api/creator/dashboard", headers=auth_headers)
+              assert dashboard.status_code == 200, dashboard.text
+              assert dashboard.json()["uploads_enabled"] is False
 
               home = client.get("/")
               assert home.status_code == 200, home.text[:300]
