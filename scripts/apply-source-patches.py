@@ -224,6 +224,7 @@ if "Fzueli 13.0.1 — one primary navigation and one featured title" not in html
 # This prevents legacy CSS appended by earlier release patches from winning.
 final_navigation = """
 <style id="fzueli-final-navigation-133">
+.home-category-nav,.home-category-nav.page-view.page-active{display:none!important}
 .mobile-nav{display:none!important}
 @media(max-width:900px){
  .mobile-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:center!important;gap:5px!important;position:fixed!important;inset:auto 10px calc(8px + env(safe-area-inset-bottom)) 10px!important;z-index:1000!important;padding:8px!important;border:1px solid #ffffff24!important;border-radius:22px!important;background:linear-gradient(135deg,#171a2cf2,#0c1020f5)!important;box-shadow:0 12px 38px #0009, inset 0 1px #ffffff12!important;backdrop-filter:blur(22px)!important}
