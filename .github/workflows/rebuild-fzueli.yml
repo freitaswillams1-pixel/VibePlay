@@ -249,6 +249,9 @@ jobs:
               assert home.status_code == 200, home.text[:300]
               manifest = client.get("/manifest.webmanifest")
               assert manifest.status_code == 200, manifest.text[:300]
+              service_worker = client.get("/sw.js")
+              assert service_worker.status_code == 200, service_worker.text[:300]
+              assert service_worker.headers.get("service-worker-allowed") == "/", service_worker.headers
 
           print("API tests passed: health, catalog, readiness, auth, community, creator dashboard, moderation privacy, homepage and PWA manifest.")
           if db_file.exists():
