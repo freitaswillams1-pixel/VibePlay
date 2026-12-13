@@ -1620,6 +1620,9 @@ def creator_like(video_id:int,user=Depends(_current_user)):
 @app.get("/api/creator/videos/{video_id}/comments")
 def creator_comments(video_id:int):
     with db() as con:
+        visible = con.execute("SELECT 1 FROM creator_videos WHERE id=? AND status='approved'",(video_id,)).fetchone()
+        if not visible:
+            raise HTTPException(404,"Vídeo não encontrado.")
         rows=con.execute("SELECT c.id,c.body,c.created_at,u.username,u.display_name FROM creator_video_comments c JOIN users u ON u.id=c.user_id WHERE c.video_id=? ORDER BY c.id LIMIT 100",(video_id,)).fetchall()
     return [dict(r) for r in rows]
 
