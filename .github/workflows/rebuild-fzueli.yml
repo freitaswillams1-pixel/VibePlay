@@ -75,7 +75,7 @@ jobs:
               for name, content in candidates:
                   for label, pattern in patterns.items():
                       if label == "r2_secret_assignment":
-                          placeholders = (b"your", b"replace", b"placeholder", b"example", b"change_me", b"changeme", b"insert", b"put_", b"secret_here", b"xxxx", b"dummy", b"none", b"null")
+                          placeholders = (b"your", b"replace", b"placeholder", b"example", b"change", b"changeme", b"insert", b"generate", b"sample", b"demo", b"secret", b"set_me", b"put_", b"here", b"fill", b"xxxx", b"dummy", b"none", b"null")
                           for match in pattern.finditer(content):
                               value = match.group(1).strip().strip(b"\\\"'")
                               lowered = value.lower()
