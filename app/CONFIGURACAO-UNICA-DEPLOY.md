@@ -10,7 +10,7 @@ Este guia descreve a configuração do serviço no Render. Ele não substitui os
 - Blueprint espelhado: `app/render.yaml`.
 - Arquivo-fonte: `Fzueli-source-10.0.0-novo.zip`.
 
-O build instala FFmpeg/FFprobe, extrai o pacote para `app/` e instala `app/requirements.txt`. O servidor inicia com Uvicorn na porta fornecida pelo Render.
+O build instala FFmpeg/FFprobe, extrai o pacote para `app/`, aplica os ajustes versionados em `scripts/apply-source-patches.py` e instala `app/requirements.txt`. O mesmo patch é aplicado pelo CI antes dos testes, para que a validação e a implantação usem o mesmo código. O servidor inicia com Uvicorn na porta fornecida pelo Render.
 
 **Não mescle a branch de reconstrução em `main` nem altere o serviço de produção sem revisar a implantação e aprovar essa etapa.**
 
@@ -48,7 +48,7 @@ Os limites configurados inicialmente são:
 - Até 3 envios pendentes simultâneos.
 - Até 20 vídeos registrados por criador.
 
-Os envios ficam com status `pending` e não entram no feed público até aprovação administrativa. Mantenha o recurso desativado até concluir os testes do R2 e da fila de moderação.
+Os envios ficam com status `pending` e não entram no feed público até aprovação administrativa. A leitura e a publicação de comentários também exigem que o vídeo esteja aprovado. Mantenha o recurso desativado até concluir os testes do R2 e da fila de moderação.
 
 ## 5. Verificação depois da implantação
 
