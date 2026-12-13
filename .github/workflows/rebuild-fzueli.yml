@@ -80,6 +80,13 @@ jobs:
           parser = DocumentCheck()
           parser.feed(html)
           parser.close()
+          if html.count('<nav class="mobile-nav"') != 1:
+              raise SystemExit("The app must contain exactly one primary bottom navigation.")
+          if '.home-category-nav,.home-category-nav.page-view.page-active{display:none!important}' not in html:
+              raise SystemExit("Duplicate home category navigation must remain hidden.")
+          for page in ("clips", "films", "series", "sports"):
+              if f'data-page-link="{page}"' not in html:
+                  raise SystemExit(f"Primary navigation target missing: {page}")
           if not Path("app/static/manifest.webmanifest").is_file():
               raise SystemExit("PWA manifest missing")
           blueprint = Path("app/render.yaml").read_text(encoding="utf-8")
