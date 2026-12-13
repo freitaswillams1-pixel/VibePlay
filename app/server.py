@@ -48,7 +48,7 @@ LIVEKIT_API_SECRET = os.getenv("LIVEKIT_API_SECRET", "").strip()
 LIVEKIT_CONFIGURED = bool(LIVEKIT_URL and LIVEKIT_API_KEY and LIVEKIT_API_SECRET)
 FFMPEG = os.getenv("FFMPEG_PATH", "ffmpeg")
 
-app = FastAPI(title="Fzueli API", version="10.0.0", description="Plataforma imersiva de entretenimento, vídeos e comunidade Fzueli")
+app = FastAPI(title="Fzueli API", version="11.0.0", description="Plataforma imersiva de entretenimento, vídeos e comunidade Fzueli")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:8000").split(","),
@@ -845,7 +845,7 @@ def _creator_play_url(name: str) -> str:
 
 @app.get("/api/health")
 def health():
-    return {"status":"ok", "service":"fzueli-api", "version":"10.0.0", "database":{"provider":"supabase-postgres" if USE_POSTGRES else "sqlite","supabase_postgres_configured":USE_POSTGRES}, "storage":{"provider":"cloudflare-r2" if R2_CONFIGURED else "disabled", "r2_configured":R2_CONFIGURED},
+    return {"status":"ok", "service":"fzueli-api", "version":"11.0.0", "database":{"provider":"supabase-postgres" if USE_POSTGRES else "sqlite","supabase_postgres_configured":USE_POSTGRES}, "storage":{"provider":"cloudflare-r2" if R2_CONFIGURED else "disabled", "r2_configured":R2_CONFIGURED},
             "features":{"catalog":True,"internal_player":True,"accounts":True,"account_sync":True,
             "profiles":True,"community_posts":True,"comments":True,"likes":True,"follows":True,
             "reports":True,"content_rights_registry":True,"watchlist_sync":True,"watch_progress_sync":True,"admin_catalog":True,
@@ -881,8 +881,25 @@ def system_readiness():
         "livekit_configured": LIVEKIT_CONFIGURED,
         "admin_key_configured": bool(ADMIN_API_KEY),
     }
-    required = ["database_configured", "database_connection_ok", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured"]
-    return {"version":"10.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
+    expected_tables = {
+        "titles", "episodes", "users", "sessions", "login_attempts", "follows",
+        "posts", "post_likes", "post_comments", "reports", "user_watchlist",
+        "watch_progress", "creator_videos", "creator_video_likes",
+        "creator_video_comments", "creator_video_reports", "creator_live_events",
+        "notifications", "content_rights",
+    }
+    rls_enabled = False
+    if USE_POSTGRES and database_connection_ok:
+        try:
+            with db() as con:
+                rls_rows = con.execute("SELECT c.relname, c.relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r'").fetchall()
+            rls_state = {row["relname"]: bool(row["relrowsecurity"]) for row in rls_rows}
+            rls_enabled = expected_tables.issubset(rls_state) and all(rls_state[name] for name in expected_tables)
+        except Exception:
+            rls_enabled = False
+    checks["rls_enabled_for_application_tables"] = rls_enabled
+    required = ["database_configured", "database_connection_ok", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured", "rls_enabled_for_application_tables"]
+    return {"version":"11.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
             "warnings":[k for k,v in checks.items() if not v]}
 
 

@@ -1,4 +1,4 @@
-# Fzueli 10.0.0
+# Fzueli 11.0.0
 
 Nova identidade e experiência imersiva da plataforma Fzueli, baseada no código-fonte 9.0.1 recebido.
 
@@ -15,4 +15,4 @@ Acesse `http://localhost:8000`. Para credenciais de Supabase, Cloudflare R2 e ad
 
 O `render.yaml` mantém o nome do serviço e as variáveis de ambiente antigas para não provocar uma alteração acidental da URL ou da configuração atual. O ZIP de origem deve ser atualizado no repositório conforme o fluxo manual já utilizado.
 
-Consulte `CHANGELOG-FZUELI-10.0.0.md` e `CONFIGURACAO-UNICA-DEPLOY.md` antes da publicação.
+Consulte `CHANGELOG-FZUELI-11.0.0.md` e `CONFIGURACAO-UNICA-DEPLOY.md` antes da publicação.

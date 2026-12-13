@@ -1,4 +1,4 @@
-# Configuração única de implantação — Fzueli 10.0.0
+# Configuração única de implantação — Fzueli 11.0.0
 
 Este guia descreve a configuração do serviço no Render. Ele não substitui os testes reais dos provedores e não contém chaves secretas.
 
@@ -8,7 +8,7 @@ Este guia descreve a configuração do serviço no Render. Ele não substitui os
 - Branch de reconstrução validada: `rebuild/fzueli-clean`
 - Blueprint principal: `render.yaml` na raiz do repositório.
 - Blueprint espelhado: `app/render.yaml`.
-- Arquivo-fonte: `Fzueli-source-10.0.0-novo.zip`.
+- Arquivo-fonte: `Fzueli-source-11.0.0-novo.zip`.
 
 O build instala FFmpeg/FFprobe, extrai o pacote para `app/`, aplica os ajustes versionados em `scripts/apply-source-patches.py` e instala `app/requirements.txt`. O mesmo patch é aplicado pelo CI antes dos testes, para que a validação e a implantação usem o mesmo código. O servidor inicia com Uvicorn na porta fornecida pelo Render.
 
