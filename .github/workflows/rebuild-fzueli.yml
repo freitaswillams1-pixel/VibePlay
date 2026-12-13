@@ -80,7 +80,9 @@ jobs:
                               value = match.group(1).strip().strip(b"\\\"'")
                               lowered = value.lower()
                               if len(value) >= 20 and not value.startswith((b"os.getenv", b"os.environ")) and not any(marker in lowered for marker in placeholders):
-                                  findings.append(f"{name}: {label}")
+                                  shape = "hex" if re.fullmatch(rb"[A-Fa-f0-9]+", value) else "base64ish" if re.fullmatch(rb"[A-Za-z0-9/+=_-]+", value) else "template_or_expression"
+                                  placeholder = any(marker in lowered for marker in placeholders)
+                                  findings.append(f"{name}: {label} (length={len(value)}, shape={shape}, placeholder={placeholder})")
                       elif pattern.search(content):
                           findings.append(f"{name}: {label}")
           if findings:
