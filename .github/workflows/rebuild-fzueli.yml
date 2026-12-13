@@ -85,7 +85,8 @@ jobs:
                                   shape = "hex" if re.fullmatch(rb"[A-Fa-f0-9]+", value) else "base64ish" if re.fullmatch(rb"[A-Za-z0-9/+=_-]+", value) else "template_or_expression"
                                   placeholder = any(marker in lowered for marker in placeholders)
                                   fingerprint = hashlib.sha256(value).hexdigest()[:12]
-                                  detail = f"{name}: {label} (length={len(value)}, shape={shape}, placeholder={placeholder}, unique_chars={len(set(value))}, fingerprint={fingerprint})"
+                                  r2_format = "sha256_hex" if re.fullmatch(rb"[A-Fa-f0-9]{64}", value) else "cloudflare_token" if value.startswith(b"cfat_") else "unrecognized"
+                                  detail = f"{name}: {label} (length={len(value)}, shape={shape}, placeholder={placeholder}, unique_chars={len(set(value))}, r2_format={r2_format}, fingerprint={fingerprint})"
                                   if name.endswith(".env.example"):
                                       warnings.append(detail)
                                   else:
