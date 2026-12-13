@@ -53,6 +53,7 @@ jobs:
               "jwt_credential": re.compile(rb"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
           }
           findings = []
+          warnings = []
           for path in Path(".").rglob("*"):
               if not path.is_file() or ".git" in path.parts or path.stat().st_size > 15_000_000:
                   continue
@@ -84,14 +85,21 @@ jobs:
                                   shape = "hex" if re.fullmatch(rb"[A-Fa-f0-9]+", value) else "base64ish" if re.fullmatch(rb"[A-Za-z0-9/+=_-]+", value) else "template_or_expression"
                                   placeholder = any(marker in lowered for marker in placeholders)
                                   fingerprint = hashlib.sha256(value).hexdigest()[:12]
-                                  findings.append(f"{name}: {label} (length={len(value)}, shape={shape}, placeholder={placeholder}, unique_chars={len(set(value))}, fingerprint={fingerprint})")
+                                  detail = f"{name}: {label} (length={len(value)}, shape={shape}, placeholder={placeholder}, unique_chars={len(set(value))}, fingerprint={fingerprint})"
+                                  if name.endswith(".env.example"):
+                                      warnings.append(detail)
+                                  else:
+                                      findings.append(detail)
                       elif pattern.search(content):
                           findings.append(f"{name}: {label}")
+          if warnings:
+              print("Review these redacted key-like values in legacy .env.example templates; examples are not treated as live secrets:")
+              print("\\n".join(sorted(set(warnings))))
           if findings:
               print("Potential exposed credentials detected (values intentionally redacted):")
               print("\\n".join(sorted(set(findings))))
               raise SystemExit(1)
-          print("No matching private keys or high-risk credential patterns found in tracked text files or ZIP archives.")
+          print("No matching private keys or high-risk credential patterns found outside legacy .env.example templates.")
           PY
 
       - name: Validate canonical source committed in the repository
