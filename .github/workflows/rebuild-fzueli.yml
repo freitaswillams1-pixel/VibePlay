@@ -69,6 +69,7 @@ jobs:
           blueprint.write_text(content, encoding="utf-8")
           print("Source extracted, path-checked and secondary Render blueprint synchronized.")
           PY
+          python scripts/apply-source-patches.py app
 
       - name: Install dependencies and run automated checks
         run: |
@@ -200,12 +201,35 @@ jobs:
               assert dashboard.status_code == 200, dashboard.text
               assert dashboard.json()["uploads_enabled"] is False
 
+              # Comments stay private until a moderator approves the creator video.
+              with server.db() as con:
+                  pending_video = con.execute(
+                      "INSERT INTO creator_videos(user_id,title,description,file_name,mime_type,size_bytes,duration_seconds,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+                      (profile.json()["user"]["id"], "Vídeo pendente", "", "r2://ci/pending.mp4", "video/mp4", 1024, 30, "pending", "2026-01-01T00:00:00+00:00")
+                  ).lastrowid
+              pending_comments = client.get(f"/api/creator/videos/{pending_video}/comments")
+              assert pending_comments.status_code == 404, pending_comments.text
+              hidden_comment = client.post(
+                  f"/api/creator/videos/{pending_video}/comments",
+                  json={"body": "Comentário não deve ser publicado."},
+                  headers=auth_headers,
+              )
+              assert hidden_comment.status_code == 404, hidden_comment.text
+              with server.db() as con:
+                  con.execute("UPDATE creator_videos SET status='approved' WHERE id=?", (pending_video,))
+              approved_comments = client.get(f"/api/creator/videos/{pending_video}/comments")
+              assert approved_comments.status_code == 200 and approved_comments.json() == [], approved_comments.text
+              with server.db() as con:
+                  con.execute("UPDATE creator_videos SET status='rejected' WHERE id=?", (pending_video,))
+              rejected_comments = client.get(f"/api/creator/videos/{pending_video}/comments")
+              assert rejected_comments.status_code == 404, rejected_comments.text
+
               home = client.get("/")
               assert home.status_code == 200, home.text[:300]
               manifest = client.get("/manifest.webmanifest")
               assert manifest.status_code == 200, manifest.text[:300]
 
-          print("API smoke tests passed: health, catalog, readiness, auth, community, creator dashboard, homepage and PWA manifest.")
+          print("API tests passed: health, catalog, readiness, auth, community, creator dashboard, moderation privacy, homepage and PWA manifest.")
           if db_file.exists():
               db_file.unlink()
           PY
