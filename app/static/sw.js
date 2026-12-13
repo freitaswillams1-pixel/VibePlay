@@ -1,4 +1,4 @@
-const CACHE='fzueli-shell-v12-0-0';
+const CACHE='fzueli-shell-v12-0-1';
 const SHELL=['/','/manifest.webmanifest','/criador.html','/ao-vivo.html','/canal.html','/termos.html','/privacidade.html','/comunidade.html','/static/posters/fzueli-icon.svg','/static/posters/sintonia-editorial.svg'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await Promise.allSettled(SHELL.map(url=>cache.add(url)));await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith('fzueli-shell-')&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim();})()));
