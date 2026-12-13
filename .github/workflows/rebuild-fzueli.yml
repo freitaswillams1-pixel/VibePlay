@@ -161,7 +161,7 @@ jobs:
           with TestClient(server.app) as client:
               health = client.get("/api/health")
               assert health.status_code == 200, health.text
-              assert health.json()["version"] == "11.1.0", health.text
+              assert health.json()["version"] == "11.1.1", health.text
 
               catalog = client.get("/api/catalog")
               assert catalog.status_code == 200, catalog.text
