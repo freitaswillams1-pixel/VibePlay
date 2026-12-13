@@ -79,6 +79,9 @@ jobs:
           PY
           python scripts/apply-source-patches.py app
 
+      - name: Build Docker image (same runtime used by Render)
+        run: docker build --pull -t fzueli-candidate:ci .
+
       - name: Install dependencies and run automated checks
         run: |
           python -m pip install --upgrade pip
