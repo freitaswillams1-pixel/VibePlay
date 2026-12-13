@@ -55,6 +55,7 @@ for item in app_root.rglob('*'):
         continue
     updated = (text_content.replace('10.0.0', '11.1.1')
                 .replace('11.0.0', '11.1.1')
+                .replace('11.1.0', '11.1.1')
                 .replace('Fzueli 10.0', 'Fzueli 11.1.1')
                 .replace('Fzueli 11.0', 'Fzueli 11.1.1')
                 .replace('FZUELI CLIPS • 10.0', 'FZUELI CLIPS • 11.1.1')
@@ -158,8 +159,8 @@ if sw_file.is_file():
 else:
     raise SystemExit("Service worker file missing; cannot validate PWA cache invalidation.")
 
-changelog = app_root / "CHANGELOG-FZUELI-11.1.0.md"
-changelog.write_text("""# Fzueli 11.1.0 — experiência instalável e navegação aprimorada
+changelog = app_root / "CHANGELOG-FZUELI-11.1.1.md"
+changelog.write_text("""# Fzueli 11.1.1 — experiência instalável e navegação aprimorada
 
 ## Implementado
 - Instalação da Fzueli como aplicativo quando o navegador oferece suporte ao fluxo PWA.
@@ -178,7 +179,7 @@ source = target.read_text(encoding='utf-8')
 
 # Read-only security gate: all application tables must have RLS enabled.
 readiness_old = '''    required = ["database_configured", "database_connection_ok", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured"]
-    return {"version":"11.1.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
+    return {"version":"11.1.1", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
             "warnings":[k for k,v in checks.items() if not v]}
 '''
 readiness_new = '''    expected_tables = {
