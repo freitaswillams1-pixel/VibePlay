@@ -292,6 +292,13 @@ jobs:
               assert feed.status_code == 200, feed.text
               assert any(item["id"] == post.json()["id"] for item in feed.json())
 
+              exported = client.get("/api/me/export", headers=auth_headers)
+              assert exported.status_code == 200, exported.text
+              for key in ("profile", "posts", "comments", "creator_video_comments", "creator_videos",
+                          "following", "followers", "post_likes", "creator_video_likes", "reports",
+                          "creator_video_reports", "live_events", "notifications", "watchlist", "watch_progress"):
+                  assert key in exported.json(), f"Account export is missing {key}"
+
               dashboard = client.get("/api/creator/dashboard", headers=auth_headers)
               assert dashboard.status_code == 200, dashboard.text
               assert dashboard.json()["uploads_enabled"] is False
