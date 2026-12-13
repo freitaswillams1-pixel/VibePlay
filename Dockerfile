@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 
-# Fzueli 11.1.1: build directly from the reviewed, tracked application source.
+# Fzueli 12.0.0: build directly from the reviewed, tracked application source.
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
