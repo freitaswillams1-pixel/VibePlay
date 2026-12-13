@@ -248,6 +248,9 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 @media(max-width:800px){.home-category-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-sintonia{min-height:500px}.hero-sintonia .hero-copy{padding:28px 24px}}
 @media(max-width:480px){.hero-sintonia{min-height:500px;border-radius:15px}.hero-sintonia-backdrop{background-position:58% center;background-image:linear-gradient(90deg,#070811eb 0%,#0708119c 65%,#07081145 100%),linear-gradient(0deg,#070811e8 0%,transparent 65%),url('/static/posters/sintonia-editorial.svg')}.hero-sintonia .hero-copy{padding:22px 18px}.hero-sintonia .hero-copy h1{font-size:52px}.home-category-nav{gap:9px}.home-category{min-height:88px;padding:11px;gap:9px;border-radius:13px}.home-category .category-icon{width:42px;height:42px;flex-basis:42px;font-size:22px}.home-category b{font-size:15px}.home-category small{font-size:10px}.home-category i{font-size:22px}}
 
+
+/* Fzueli 12.0.0 hotfix — persistent mobile tabs and category layout */
+@media(max-width:700px){.mobile-nav{position:fixed!important;left:0;right:0;bottom:0;z-index:80!important;padding-bottom:calc(9px + env(safe-area-inset-bottom))!important;display:flex!important}.home-category-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}.home-category{min-height:92px;padding:12px;gap:9px}.home-category .category-icon{width:42px;height:42px;flex-basis:42px;font-size:22px}.home-category b{font-size:15px}.home-category small{font-size:10px}}
 </style>
 </head>
 <body>
@@ -398,10 +401,42 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
    });},{threshold:[0,.35,.72,1]});
    cards.forEach(card=>feedObserver.observe(card));
  }
- function routePage(page,update=true){const known=pageTitles[page]?page:'home';let sectionPage=known==='films'||known==='series'?'catalog':known;pageSections.forEach(el=>el.classList.toggle('page-active',el.dataset.page===sectionPage));document.body.dataset.page=known;if(known==='clips'){loadCreatorClips(activeClipMode);}else{document.querySelectorAll('#vpFeed video').forEach(v=>v.pause());if(feedObserver){feedObserver.disconnect();feedObserver=null;}}catalogMode=known==='films'?'film':known==='series'?'series':'all';if(sectionPage==='catalog'){const t=document.getElementById('catalogPageTitle'),d=document.getElementById('catalogPageDescription'),e=document.getElementById('catalogEyebrow');if(t){t.textContent=known==='films'?'Filmes':'Séries';d.textContent=known==='films'?'Explore os filmes disponíveis, com informações de origem e reprodução.':'Explore séries, temporadas e episódios disponíveis.';e.textContent=known==='films'?'CINEMA FZUELI':'SÉRIES FZUELI';}render();}document.querySelectorAll('[data-page-link]').forEach(a=>{const on=a.dataset.pageLink===known;a.classList.toggle('current',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});if(update){const url=new URL(location.href);url.searchParams.set('page',known);history.pushState({page:known},'',url);}window.scrollTo({top:0,behavior:'instant'});closeNavMenu();}
+ function routePage(page,update=true){
+   const known=Object.prototype.hasOwnProperty.call(pageTitles,page)?page:'home';
+   const sectionPage=(known==='films'||known==='series')?'catalog':known;
+   // Resolve from the live DOM on every navigation, not a potentially stale snapshot.
+   document.querySelectorAll('.wrap > section[data-page]').forEach(el=>{
+     el.classList.toggle('page-active',el.dataset.page===sectionPage);
+   });
+   document.body.dataset.page=known;
+   if(known==='clips'){loadCreatorClips(activeClipMode);}
+   else{document.querySelectorAll('#vpFeed video').forEach(v=>v.pause());if(feedObserver){feedObserver.disconnect();feedObserver=null;}}
+   catalogMode=known==='films'?'film':known==='series'?'series':'all';
+   if(sectionPage==='catalog'){
+     const t=document.getElementById('catalogPageTitle'),d=document.getElementById('catalogPageDescription'),e=document.getElementById('catalogEyebrow');
+     if(t){t.textContent=known==='films'?'Filmes':'Séries';d.textContent=known==='films'?'Explore os filmes disponíveis, com informações de origem e reprodução.':'Explore séries, temporadas e episódios disponíveis.';e.textContent=known==='films'?'CINEMA FZUELI':'SÉRIES FZUELI';}
+     render();
+   }
+   document.querySelectorAll('[data-page-link]').forEach(a=>{
+     const on=a.dataset.pageLink===known;
+     a.classList.toggle('current',on);a.classList.toggle('active',on);
+     if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+   });
+   if(update){const url=new URL(location.href);url.searchParams.set('page',known);history.pushState({page:known},'',url);}
+   window.scrollTo({top:0,behavior:'instant'});closeNavMenu();
+ }
  document.querySelectorAll('[data-page-link]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();routePage(a.dataset.pageLink||'home');}));
  document.querySelectorAll('[data-main-tab]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();routePage(a.dataset.mainTab==='filmes'?'films':'series');}));
  window.addEventListener('popstate',()=>routePage(new URL(location.href).searchParams.get('page')||'home',false));
+ // Navigation on the persistent mobile bar and home category tiles uses a real
+ // document navigation. This bypasses stale SPA handlers and always resolves
+ // the requested page from its URL on load.
+ document.addEventListener('click',event=>{
+   const link=event.target.closest('.mobile-nav a[data-page-link], .home-category[data-page-link]');
+   if(!link)return;
+   event.preventDefault();event.stopImmediatePropagation();
+   window.location.assign(link.href);
+ },true);
  // Home logo and CTAs navigate to independent pages.
  document.querySelector('.brand')?.addEventListener('click',e=>{e.preventDefault();routePage('home');});
  document.getElementById('exploreBtn')?.addEventListener('click',()=>routePage('films'));
