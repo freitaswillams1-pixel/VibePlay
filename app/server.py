@@ -859,12 +859,24 @@ def health():
 @app.get("/api/system/readiness")
 def system_readiness():
     database_connection_ok = False
+    registration_db_ready = False
     try:
         with db() as con:
             con.execute("SELECT 1").fetchone()
+            if USE_POSTGRES:
+                role_check = con.execute(
+                    "SELECT (r.rolsuper OR r.rolbypassrls) AND "
+                    "has_table_privilege(current_user,'public.users','SELECT') AND "
+                    "has_table_privilege(current_user,'public.users','INSERT') "
+                    "FROM pg_roles r WHERE r.rolname=current_user"
+                ).fetchone()
+                registration_db_ready = bool(role_check and role_check[0])
+            else:
+                registration_db_ready = True
         database_connection_ok = True
     except Exception:
         database_connection_ok = False
+        registration_db_ready = False
     r2_connection_ok = False
     if R2_CONFIGURED:
         try:
@@ -875,6 +887,7 @@ def system_readiness():
     checks = {
         "database_configured": USE_POSTGRES,
         "database_connection_ok": database_connection_ok,
+        "registration_db_ready": registration_db_ready,
         "r2_configured": R2_CONFIGURED,
         "r2_connection_ok": r2_connection_ok,
         "creator_uploads_enabled": CREATOR_UPLOADS_ENABLED and R2_CONFIGURED,
@@ -898,8 +911,8 @@ def system_readiness():
         except Exception:
             rls_enabled = False
     checks["rls_enabled_for_application_tables"] = rls_enabled
-    required = ["database_configured", "database_connection_ok", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured", "rls_enabled_for_application_tables"]
-    return {"version":"11.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
+    required = ["database_configured", "database_connection_ok", "registration_db_ready", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured", "rls_enabled_for_application_tables"]
+    return {"version":"11.1.1", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
             "warnings":[k for k,v in checks.items() if not v]}
 
 
