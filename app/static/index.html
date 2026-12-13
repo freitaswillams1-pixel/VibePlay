@@ -279,6 +279,17 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
  .home-category{min-height:88px!important;padding:9px!important}
 }
 
+
+/* Fzueli primary navigation: one persistent, bottom-fixed tab bar */
+@media(max-width:700px){
+ .mobile-nav{display:flex!important;position:fixed!important;inset:auto 0 0 0!important;z-index:80!important;justify-content:space-around;align-items:center;gap:4px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:#090e1df7;border-top:1px solid #34415d;backdrop-filter:blur(18px)}
+ .mobile-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;color:#aeb4c9;text-decoration:none;text-align:center;font-size:18px;padding:2px 0}
+ .mobile-nav a.active,.mobile-nav a[aria-current="page"]{color:#ff83bb}
+ .mobile-nav small{font-size:9px;font-weight:750}
+ .wrap{padding-bottom:108px!important}
+}
+@media(min-width:701px){.mobile-nav{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -308,6 +319,12 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 <section class="section page-view" id="catalogo" data-page="catalog"><div class="catalog-intro"><span class="eyebrow" id="catalogEyebrow">EXPLORE A FZUELI</span><h1 id="catalogPageTitle">Explore o catálogo</h1><p id="catalogPageDescription">Descubra filmes e séries organizados em páginas próprias.</p></div><div class="section-head"><div><h2>Explore o catálogo</h2><div class="sub">Filmes, séries, animações e vídeos curtos em um só lugar</div></div><div class="sub" id="count"></div></div><div class="chips" id="chips"><button class="chip active" data-category="Todos">Tudo</button><button class="chip" data-category="Clássicos">Clássicos</button><button class="chip" data-category="Comédia">Comédia</button><button class="chip" data-category="Drama">Drama</button><button class="chip" data-category="Suspense">Suspense</button><button class="chip" data-category="Faroeste">Faroeste</button><button class="chip" data-category="Animação">Animação</button><button class="chip" data-category="Série clássica">Séries clássicas</button><button class="chip" data-category="Anime">Anime japonês</button></div><div class="tools"><input id="catalogSearch" type="search" placeholder="Buscar por título, história ou gênero..."><select id="categoryFilter"><option value="Todos">Todas as categorias</option></select><select id="genreFilter"><option value="Todos">Todos os gêneros</option></select><select id="sortFilter" aria-label="Ordenar catálogo"><option value="recent">Mais recentes</option><option value="az">Nome: A–Z</option><option value="episodes">Mais episódios</option><option value="liked">Mais curtidos neste aparelho</option></select></div><div class="status" id="status">Carregando catálogo...</div><div class="grid" id="grid"></div><div class="empty" id="empty" hidden>Nenhum conteúdo encontrado. Tente outra busca ou categoria.</div></section>
 <footer class="footer"><span>© 2026 Fzueli • Seu universo de entretenimento</span><span>Capas pertencem a cada obra; identidade visual da plataforma é original</span></footer>
 </main>
+<nav class="mobile-nav" aria-label="Navegação principal">
+  <a href="?page=clips" data-page-link="clips" aria-label="VibeClips"><span aria-hidden="true">▶</span><small>Clips</small></a>
+  <a href="?page=films" data-page-link="films" aria-label="Filmes"><span aria-hidden="true">▣</span><small>Filmes</small></a>
+  <a href="?page=series" data-page-link="series" aria-label="Séries"><span aria-hidden="true">▤</span><small>Séries</small></a>
+  <a href="?page=sports" data-page-link="sports" aria-label="Esportes"><span aria-hidden="true">⚽</span><small>Esportes</small></a>
+</nav>
 
 
 <div class="menu-overlay" id="menuOverlay" aria-hidden="true"><div class="menu-panel" role="dialog" aria-modal="true" aria-label="Todas as abas da Fzueli"><div class="menu-panel-head"><span>✦ TODA A FZUELI</span><button class="menu-close" id="menuClose" aria-label="Fechar menu">×</button></div><nav class="menu-links"><a href="?page=home" data-page-link="home">⌂ <span>Início</span></a><a href="?page=clips" data-page-link="clips">▶ <span>VibeClips — vídeos virais</span></a><a href="?page=novelas" data-page-link="novelas">🍓 <span>VibeNovelas</span></a><a href="?page=films" data-page-link="films">▣ <span>Filmes</span></a><a href="?page=series" data-page-link="series">▤ <span>Séries</span></a><a href="?page=sports" data-page-link="sports">⚽ <span>Esportes</span></a><a href="?page=anime" data-page-link="anime">日 <span>Anime e animações</span></a><a href="?page=originals" data-page-link="originals">✦ <span>Produções e destaques</span></a><a href="?page=discover" data-page-link="discover">✧ <span>Descobrir</span></a><a href="?page=profile" data-page-link="profile">♡ <span>Minha lista e histórico</span></a><a href="/comunidade.html">◎ <span>Comunidade</span></a><a href="/criador.html">◉ <span>Estúdio do Criador</span></a><a href="/ao-vivo.html">● <span>Ao vivo</span></a><div class="menu-separator"></div><button type="button" id="menuSettings">⚙ <span>Configurações</span></button><button type="button" id="menuProfile">◉ <span>Meu perfil</span></button></nav></div></div>
@@ -456,15 +473,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
  document.querySelectorAll('[data-page-link]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();routePage(a.dataset.pageLink||'home');}));
  document.querySelectorAll('[data-main-tab]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();routePage(a.dataset.mainTab==='filmes'?'films':'series');}));
  window.addEventListener('popstate',()=>routePage(new URL(location.href).searchParams.get('page')||'home',false));
- // Navigation on the persistent mobile bar and home category tiles uses a real
- // document navigation. This bypasses stale SPA handlers and always resolves
- // the requested page from its URL on load.
- document.addEventListener('click',event=>{
-   const link=event.target.closest('.mobile-nav a[data-page-link], .home-category[data-page-link]');
-   if(!link)return;
-   event.preventDefault();event.stopImmediatePropagation();
-   window.location.assign(link.href);
- },true);
+ // All primary navigation uses one router. Avoid competing hard-navigation
+ // handlers: they raced the SPA router and could reload the home shell.
  // Home logo and CTAs navigate to independent pages.
  document.querySelector('.brand')?.addEventListener('click',e=>{e.preventDefault();routePage('home');});
  document.getElementById('exploreBtn')?.addEventListener('click',()=>routePage('films'));
