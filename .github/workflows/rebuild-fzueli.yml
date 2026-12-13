@@ -35,6 +35,54 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Scan tracked files and legacy archives for exposed secrets
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import zipfile
+
+          patterns = {
+              "private_key": re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+              "github_token": re.compile(rb"(?:ghp_|github_pat_)[A-Za-z0-9_]{20,}"),
+              "aws_access_key": re.compile(rb"AKIA[0-9A-Z]{16}"),
+              "r2_secret_assignment": re.compile(rb"R2_SECRET_ACCESS_KEY\\s*=\\s*['\\\"]?[A-Za-z0-9/+=]{20,}"),
+              "supabase_database_url": re.compile(rb"SUPABASE_DB_URL\\s*=\\s*['\\\"]?postgres(?:ql)?://[^:\\s]+:[^@\\s]+@"),
+              "embedded_database_url": re.compile(rb"postgres(?:ql)?://[^:\\s]+:[^@\\s]+@[^/\\s]+"),
+              "jwt_credential": re.compile(rb"eyJ[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}"),
+          }
+          findings = []
+          for path in Path(".").rglob("*"):
+              if not path.is_file() or ".git" in path.parts or path.stat().st_size > 15_000_000:
+                  continue
+              candidates = []
+              if path.suffix.lower() == ".zip":
+                  try:
+                      with zipfile.ZipFile(path) as archive:
+                          for item in archive.infolist():
+                              if not item.is_dir() and item.file_size <= 15_000_000:
+                                  try:
+                                      candidates.append((f"{path}!{item.filename}", archive.read(item)))
+                                  except Exception:
+                                      pass
+                  except zipfile.BadZipFile:
+                      findings.append(f"{path}: invalid_zip")
+              elif path.suffix.lower() in {".py", ".html", ".js", ".json", ".yaml", ".yml", ".toml", ".ini", ".txt", ".md", ".env", ".sql", ".sh"}:
+                  try:
+                      candidates.append((str(path), path.read_bytes()))
+                  except OSError:
+                      pass
+              for name, content in candidates:
+                  for label, pattern in patterns.items():
+                      if pattern.search(content):
+                          findings.append(f"{name}: {label}")
+          if findings:
+              print("Potential exposed credentials detected (values intentionally redacted):")
+              print("\\n".join(sorted(set(findings))))
+              raise SystemExit(1)
+          print("No matching private keys or high-risk credential patterns found in tracked text files or ZIP archives.")
+          PY
+
       - name: Validate canonical source committed in the repository
         run: |
           python - <<'PY'
