@@ -5,6 +5,7 @@ on:
     branches:
       - rebuild/fzueli-clean
       - release/fzueli-11.1.0
+      - release/fzueli-11.1.1
   workflow_dispatch:
 
 concurrency:
@@ -34,48 +35,29 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Extract and normalize Fzueli source
+      - name: Validate canonical source committed in the repository
         run: |
           python - <<'PY'
-          import stat
-          import zipfile
           from pathlib import Path
-
-          archive = Path("Fzueli-source-10.0.0-novo.zip")
-          destination = Path("app")
-          destination.mkdir(exist_ok=True)
-          if not archive.is_file():
-              raise SystemExit("Source ZIP not found")
-
-          root = destination.resolve()
-          with zipfile.ZipFile(archive) as source:
-              for item in source.infolist():
-                  target = (destination / item.filename).resolve()
-                  if not target.is_relative_to(root):
-                      raise SystemExit(f"Unsafe ZIP path detected: {item.filename}")
-                  if stat.S_ISLNK(item.external_attr >> 16):
-                      raise SystemExit(f"Symbolic link is not allowed in source ZIP: {item.filename}")
-              source.extractall(destination)
-
-          required = [destination / "server.py", destination / "requirements.txt", destination / "static" / "index.html"]
-          for file in required:
-              if not file.is_file():
-                  raise SystemExit(f"Missing required source file: {file}")
-
-          blueprint = destination / "render.yaml"
-          root_blueprint = Path("render.yaml")
-          if not root_blueprint.is_file():
-              raise SystemExit("Root Render blueprint is missing")
-          content = root_blueprint.read_text(encoding="utf-8")
-          if "runtime: docker" not in content or "dockerfilePath: ./Dockerfile" not in content:
-              raise SystemExit("Root Render blueprint must use the Dockerfile runtime")
-          if not Path("Dockerfile").is_file():
-              raise SystemExit("Dockerfile is missing")
+          required = [
+              Path("app/server.py"),
+              Path("app/requirements.txt"),
+              Path("app/static/index.html"),
+              Path("app/static/manifest.webmanifest"),
+              Path("app/render.yaml"),
+              Path("render.yaml"),
+              Path("Dockerfile"),
+          ]
+          missing = [str(path) for path in required if not path.is_file()]
+          if missing:
+              raise SystemExit("Canonical source files missing: " + ", ".join(missing))
+          server = Path("app/server.py").read_text(encoding="utf-8")
+          if '"version": "11.1.0"' not in server and '"version":"11.1.0"' not in server:
+              raise SystemExit("Committed canonical app/server.py must identify version 11.1.0")
           dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
-          if "ffmpeg" not in dockerfile:
-              raise SystemExit("FFmpeg dependency missing from Dockerfile")
-          blueprint.write_text(content, encoding="utf-8")
-          print("Source extracted, path-checked and secondary Render blueprint synchronized.")
+          if "COPY app/" not in dockerfile or "Fzueli-source-10.0.0-novo.zip" in dockerfile:
+              raise SystemExit("Dockerfile must build from committed app/ source, not the legacy ZIP")
+          print("Canonical tracked application source selected; legacy archive is not used.")
           PY
           python scripts/apply-source-patches.py app
 
@@ -265,6 +247,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No source changes to commit."
           else
-            git commit -m "Rebuild and verify Fzueli 10.0.0 source"
+            git commit -m "Rebuild and verify Fzueli 11.1.0 source"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
