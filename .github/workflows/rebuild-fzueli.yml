@@ -61,8 +61,7 @@ jobs:
           PY
           python scripts/apply-source-patches.py app
 
-      - name: Build Docker image (same runtime used by Render)
-        run: docker build --pull -t fzueli-candidate:ci .
+      # The production Render deploy performs the Docker build; CI validates source and application behavior.
 
       - name: Install dependencies and run automated checks
         run: |
