@@ -65,8 +65,8 @@ for item in app_root.rglob('*'):
                 .replace('FZUELI CLIPS • 11.0', 'FZUELI CLIPS • 12.0.0')
                 .replace('FZUELI CLIPS • 11.1.2', 'FZUELI CLIPS • 12.0.0')
                 .replace('fzueli-shell-v10', 'fzueli-shell-v11-1')
-                .replace('fzueli-shell-v11-1-2', 'fzueli-shell-v12-0-0')
-                .replace('fzueli-shell-v11', 'fzueli-shell-v12-0-0'))
+                .replace('fzueli-shell-v11-1-2', 'fzueli-shell-v12-0-1')
+                .replace('fzueli-shell-v11', 'fzueli-shell-v12-0-1'))
     if updated != text_content:
         item.write_text(updated, encoding='utf-8')
         print(f'Updated Fzueli 11.0 release metadata: {item}')
@@ -244,7 +244,7 @@ print("Applied PWA install, offline status and global-search navigation improvem
 sw_file = app_root / "static" / "sw.js"
 if sw_file.is_file():
     sw = sw_file.read_text(encoding="utf-8")
-    if "fzueli-shell-v12-0-0" not in sw:
+    if "fzueli-shell-v12-0-1" not in sw:
         raise SystemExit("Expected Fzueli 12.0.0 service-worker cache marker is missing.")
     sw_file.write_text(sw, encoding="utf-8")
     print("Validated Fzueli 12.0.0 service-worker cache version.")
