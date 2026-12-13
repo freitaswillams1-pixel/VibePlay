@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" role="img" aria-labelledby="title desc">
+<title id="title">Sintonia — arte editorial Fzueli</title><desc id="desc">Arte original de uma série urbana, com três silhuetas diante de uma cidade ao entardecer.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#100b22"/><stop offset=".48" stop-color="#4d174b"/><stop offset="1" stop-color="#101b35"/></linearGradient><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ff6b9d"/><stop offset=".5" stop-color="#7d3a83"/><stop offset="1" stop-color="#15162d"/></linearGradient><linearGradient id="coat" x2="0" y2="1"><stop stop-color="#3a3b55"/><stop offset="1" stop-color="#090b17"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="28"/></filter></defs>
+<rect width="900" height="1200" fill="url(#bg)"/><circle cx="620" cy="310" r="220" fill="#ff6c9d" opacity=".42" filter="url(#glow)"/><path d="M0 440L110 360 190 420 285 315 380 410 485 330 590 420 690 320 790 400 900 330V850H0Z" fill="url(#sky)" opacity=".9"/>
+<g fill="#141629"><path d="M0 550h95v300H0zm80-90h100v390H80zm95 75h90v315h-90zm90-130h125v445H265zm120 110h100v335H385zm90-90h130v425H475zm120 55h105v370H595zm95-115h120v485H690zm115 100h95v385h-95z"/></g>
+<g fill="#ffc96b" opacity=".55"><path d="M105 510h12v18h-12zm33 0h12v18h-12zm-33 42h12v18h-12zm180-65h14v20h-14zm32 0h14v20h-14zm-32 48h14v20h-14zm195-8h14v20h-14zm32 0h14v20h-14zm-32 48h14v20h-14zm205-60h14v20h-14zm32 0h14v20h-14zm-32 50h14v20h-14z"/></g>
+<path d="M0 780Q200 710 420 790T900 760V1200H0Z" fill="#090b18"/>
+<g><path d="M80 1200q12-245 115-310 48-30 93 0 96 65 105 310" fill="url(#coat)"/><circle cx="240" cy="790" r="76" fill="#9a5b56"/><path d="M164 790q-8-100 68-120 75-14 91 74l-22-22-25-38-24 35-55 20-31 48z" fill="#10101b"/>
+<path d="M330 1200q12-330 150-390 72-31 136 10 102 65 116 380" fill="url(#coat)"/><circle cx="475" cy="720" r="105" fill="#b97862"/><path d="M369 720q-5-142 104-156 103 10 107 128l-39-34-34-59-40 45-57 20-27 56z" fill="#10101b"/>
+<path d="M625 1200q10-230 98-295 60-43 117-5 55 42 60 300" fill="#17172a"/><circle cx="748" cy="810" r="70" fill="#a96d61"/><path d="M679 805q-7-90 67-112 72-10 79 72l-34-21-30-35-26 29-38 25z" fill="#17101c"/></g>
+<rect x="42" y="52" width="816" height="1096" rx="28" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="3"/>
+<text x="72" y="175" fill="#fff" font-family="Arial,sans-serif" font-size="108" font-weight="900" letter-spacing="-7">SINTONIA</text><path d="M75 205h410" stroke="#ffd43b" stroke-width="13" stroke-linecap="round"/>
+<text x="78" y="265" fill="#fff" font-family="Arial,sans-serif" font-size="30" font-weight="800" letter-spacing="3">SONHOS • AMIZADE • DESAFIOS</text>
+<text x="78" y="1080" fill="#fff" font-family="Arial,sans-serif" font-size="25" font-weight="700">ARTE EDITORIAL • DESTAQUE DA CURADORIA</text>
+</svg>
