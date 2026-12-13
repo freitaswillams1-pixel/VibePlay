@@ -19,42 +19,120 @@ jobs:
         with:
           ref: rebuild/fzueli-clean
 
-      - name: Extract Fzueli source
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Extract and normalize Fzueli source
         run: |
           python - <<'PY'
+          import stat
           import zipfile
           from pathlib import Path
 
           archive = Path("Fzueli-source-10.0.0-novo.zip")
-          if not archive.exists():
+          destination = Path("app")
+          destination.mkdir(exist_ok=True)
+          if not archive.is_file():
               raise SystemExit("Source ZIP not found")
 
-          with zipfile.ZipFile(archive) as z:
-              for item in z.infolist():
-                  target = (Path("app") / item.filename).resolve()
-                  if not target.is_relative_to(Path("app").resolve()):
-                      raise SystemExit("Unsafe ZIP path detected")
-              z.extractall("app")
+          root = destination.resolve()
+          with zipfile.ZipFile(archive) as source:
+              for item in source.infolist():
+                  target = (destination / item.filename).resolve()
+                  if not target.is_relative_to(root):
+                      raise SystemExit(f"Unsafe ZIP path detected: {item.filename}")
+                  if stat.S_ISLNK(item.external_attr >> 16):
+                      raise SystemExit(f"Symbolic link is not allowed in source ZIP: {item.filename}")
+              source.extractall(destination)
 
-          required = [
-              Path("app/server.py"),
-              Path("app/requirements.txt"),
-          ]
+          required = [destination / "server.py", destination / "requirements.txt", destination / "static" / "index.html"]
           for file in required:
               if not file.is_file():
-                  raise SystemExit(f"Missing required file: {file}")
-          print("Source extracted and verified.")
+                  raise SystemExit(f"Missing required source file: {file}")
+
+          blueprint = destination / "render.yaml"
+          if blueprint.is_file():
+              content = blueprint.read_text(encoding="utf-8")
+              content = content.replace("Fzueli-source-10.0.0.zip", "Fzueli-source-10.0.0-novo.zip")
+              if "apt-get install -y --no-install-recommends ffmpeg" not in content:
+                  raise SystemExit("FFmpeg/FFprobe dependency missing from app/render.yaml")
+              if "Fzueli-source-10.0.0-novo.zip" not in content:
+                  raise SystemExit("app/render.yaml does not reference the current source ZIP")
+              blueprint.write_text(content, encoding="utf-8")
+          print("Source extracted, path-checked and Render blueprint normalized.")
           PY
 
-      - name: Commit extracted source
+      - name: Install dependencies and run automated checks
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r app/requirements.txt httpx
+          python -m compileall -q app
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class DocumentCheck(HTMLParser):
+              pass
+
+          html = Path("app/static/index.html").read_text(encoding="utf-8")
+          parser = DocumentCheck()
+          parser.feed(html)
+          parser.close()
+          if not (Path("app/static/manifest.webmanifest").is_file()):
+              raise SystemExit("PWA manifest missing")
+          print("Python compilation, HTML parsing and PWA manifest checks passed.")
+          PY
+
+          python - <<'PY'
+          import os
+          import tempfile
+          from pathlib import Path
+
+          db_file = Path(tempfile.gettempdir()) / "fzueli-ci-smoke.sqlite3"
+          if db_file.exists():
+              db_file.unlink()
+          os.environ["DATABASE_PATH"] = str(db_file)
+          os.environ["VIBEPLAY_SKIP_SEED"] = "true"
+          os.environ["VIBEPLAY_ADMIN_KEY"] = "ci-test-key"
+
+          from fastapi.testclient import TestClient
+          import sys
+          sys.path.insert(0, str(Path("app").resolve()))
+          import server
+
+          with TestClient(server.app) as client:
+              health = client.get("/api/health")
+              assert health.status_code == 200, health.text
+              assert health.json()["version"] == "10.0.0", health.text
+
+              catalog = client.get("/api/catalog")
+              assert catalog.status_code == 200, catalog.text
+              assert isinstance(catalog.json(), list), catalog.text
+
+              readiness = client.get("/api/system/readiness")
+              assert readiness.status_code == 200, readiness.text
+              assert readiness.json()["checks"]["database_connection_ok"] is True, readiness.text
+
+              home = client.get("/")
+              assert home.status_code == 200, home.text[:300]
+              manifest = client.get("/manifest.webmanifest")
+              assert manifest.status_code == 200, manifest.text[:300]
+
+          print("API smoke tests passed: health, catalog, readiness, homepage and PWA manifest.")
+          if db_file.exists():
+              db_file.unlink()
+          PY
+
+      - name: Commit extracted and verified source
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add app/
           if git diff --cached --quiet; then
-            echo "No changes to commit."
+            echo "No source changes to commit."
           else
-            git commit -m "Rebuild Fzueli 10.0.0 source"
+            git commit -m "Rebuild and verify Fzueli 10.0.0 source"
             git push origin HEAD:rebuild/fzueli-clean
           fi
-          
