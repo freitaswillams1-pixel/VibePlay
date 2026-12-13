@@ -316,7 +316,7 @@ required_markers = ["Fzueli 12.0.0", "FZUELI CLIPS • 12.0.0", "hero-sintonia",
 missing = [marker for marker in required_markers if marker not in final_html]
 if missing:
     raise SystemExit("Release validation failed; missing homepage markers: " + ", ".join(missing))
-if "fzueli-shell-v12-0-0" not in final_sw or "Promise.allSettled" not in final_sw:
+if "fzueli-shell-v12-0-1" not in final_sw or "Promise.allSettled" not in final_sw:
     raise SystemExit("Release validation failed; service worker cache/install strategy is outdated.")
 if 'version="12.0.0"' not in final_server or '"version":"12.0.0"' not in final_server:
     raise SystemExit("Release validation failed; API version metadata is inconsistent.")
