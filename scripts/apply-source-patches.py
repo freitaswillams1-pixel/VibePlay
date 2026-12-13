@@ -53,12 +53,12 @@ for item in app_root.rglob('*'):
         text_content = item.read_text(encoding='utf-8')
     except (UnicodeDecodeError, OSError):
         continue
-    updated = (text_content.replace('10.0.0', '11.1.0')
-                .replace('11.0.0', '11.1.0')
-                .replace('Fzueli 10.0', 'Fzueli 11.1')
-                .replace('Fzueli 11.0', 'Fzueli 11.1')
-                .replace('FZUELI CLIPS • 10.0', 'FZUELI CLIPS • 11.1')
-                .replace('FZUELI CLIPS • 11.0', 'FZUELI CLIPS • 11.1')
+    updated = (text_content.replace('10.0.0', '11.1.1')
+                .replace('11.0.0', '11.1.1')
+                .replace('Fzueli 10.0', 'Fzueli 11.1.1')
+                .replace('Fzueli 11.0', 'Fzueli 11.1.1')
+                .replace('FZUELI CLIPS • 10.0', 'FZUELI CLIPS • 11.1.1')
+                .replace('FZUELI CLIPS • 11.0', 'FZUELI CLIPS • 11.1.1')
                 .replace('fzueli-shell-v10', 'fzueli-shell-v11-1')
                 .replace('fzueli-shell-v11', 'fzueli-shell-v11-1'))
     if updated != text_content:
