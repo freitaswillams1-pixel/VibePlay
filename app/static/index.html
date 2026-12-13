@@ -261,7 +261,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 <section class="section vibeclips page-view" id="vibeclips" data-page="clips">
 <div class="section-head"><div><span class="eyebrow">NOVIDADE • CULTURA DA INTERNET</span><h2>VibeClips</h2><div class="sub">Humor, animações, novelas de frutas com IA e histórias curtas de vários criadores.</div></div><span class="pill">PLAYER OFICIAL</span></div>
 <div class="clips-intro"><div><b>Vídeos próprios. Reprodução dentro da Fzueli.</b><p>Um feed vertical com vídeos enviados por criadores, hospedados no armazenamento da plataforma e liberados somente após moderação.</p><div class="clip-tags"><span>🎬 Player interno</span><span>🇧🇷 Conteúdo em português</span><span>🛡️ Vídeos moderados</span></div></div><a class="btn primary" href="/criador.html">Enviar meu vídeo</a></div>
-<div class="vp-feed-head"><div class="vp-feed-tabs"><button class="active" data-feed-mode="for-you">Para você</button><button data-feed-mode="following">Seguindo</button></div><span class="page-chip">FZUELI CLIPS • 11.1</span></div>
+<div class="vp-feed-head"><div class="vp-feed-tabs"><button class="active" data-feed-mode="for-you">Para você</button><button data-feed-mode="following">Seguindo</button></div><span class="page-chip">FZUELI CLIPS • 11.1.2</span></div>
 <div class="vp-feed" id="vpFeed" aria-live="polite"><div class="feed-empty">Carregando vídeos hospedados na Fzueli…</div></div>
 <div class="clip-note">Os vídeos deste feed precisam estar armazenados no Cloudflare R2, ter autorização de uso e aprovação da moderação. A reprodução usa o player nativo da Fzueli; não há incorporação do YouTube.</div>
 </section>
@@ -406,7 +406,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
  document.querySelector('.brand')?.addEventListener('click',e=>{e.preventDefault();routePage('home');});
  document.getElementById('exploreBtn')?.addEventListener('click',()=>routePage('films'));
  document.getElementById('aiBtn')?.addEventListener('click',()=>routePage('anime'));
- const initialPage=new URL(location.href).searchParams.get('page')||'home';routePage(initialPage,false);
+ const requestedInitialPage=new URL(location.href).searchParams.get('page')||'home';const initialPage=requestedInitialPage==='clips'?'home':requestedInitialPage;routePage(initialPage,false);
  // Feed actions are personal/local only; no fake public engagement counters.
  const feedStoreKey='fzueli.feed.v1';let feedStore={likes:[],saved:[]};try{feedStore={...feedStore,...JSON.parse(localStorage.getItem(feedStoreKey)||'{}')};}catch(e){};
  function saveFeedStore(){try{localStorage.setItem(feedStoreKey,JSON.stringify(feedStore));}catch(e){}}
@@ -453,7 +453,7 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
  });
  // Keep a cached app shell available; API data and video playback still need connectivity.
  if('serviceWorker' in navigator){
-   window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}),{once:true});
+   window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js?v=11.1.2',{scope:'/',updateViaCache:'none'}).catch(()=>{}),{once:true});
  }
  const fzNetworkStatus=document.getElementById('fzNetworkStatus');
  function fzUpdateNetworkStatus(){
