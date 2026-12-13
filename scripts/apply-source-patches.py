@@ -53,13 +53,13 @@ for item in app_root.rglob('*'):
         text_content = item.read_text(encoding='utf-8')
     except (UnicodeDecodeError, OSError):
         continue
-    updated = (text_content.replace('10.0.0', '11.1.1')
-                .replace('11.0.0', '11.1.1')
-                .replace('11.1.0', '11.1.1')
-                .replace('Fzueli 10.0', 'Fzueli 11.1.1')
-                .replace('Fzueli 11.0', 'Fzueli 11.1.1')
-                .replace('FZUELI CLIPS • 10.0', 'FZUELI CLIPS • 11.1.1')
-                .replace('FZUELI CLIPS • 11.0', 'FZUELI CLIPS • 11.1.1')
+    updated = (text_content.replace('10.0.0', '12.0.0')
+                .replace('11.0.0', '12.0.0')
+                .replace('12.0.0', '12.0.0')
+                .replace('Fzueli 10.0', 'Fzueli 12.0.0')
+                .replace('Fzueli 11.0', 'Fzueli 12.0.0')
+                .replace('FZUELI CLIPS • 10.0', 'FZUELI CLIPS • 12.0.0')
+                .replace('FZUELI CLIPS • 11.0', 'FZUELI CLIPS • 12.0.0')
                 .replace('fzueli-shell-v10', 'fzueli-shell-v11-1')
                 .replace('fzueli-shell-v11', 'fzueli-shell-v11-1'))
     if updated != text_content:
@@ -67,7 +67,7 @@ for item in app_root.rglob('*'):
         print(f'Updated Fzueli 11.0 release metadata: {item}')
 
 
-# Fzueli 11.1: installable PWA, honest offline state and global search routing.
+# Fzueli 12.0.0: installable PWA, honest offline state and global search routing.
 index_file = app_root / "static" / "index.html"
 if not index_file.is_file():
     raise SystemExit(f"Expected Fzueli homepage was not found: {index_file}")
@@ -150,13 +150,13 @@ if boot_new not in html:
     else:
         raise SystemExit("Homepage boot sequence changed and reviewed PWA hooks are incomplete; refusing an unsafe PWA patch.")
 css = """
-/* Fzueli 11.1 — PWA install and clear offline feedback */
+/* Fzueli 12.0.0 — PWA install and clear offline feedback */
 .install-app-btn{border:1px solid #69dfd055;border-radius:999px;background:#173b3c;color:#b8fff0;padding:8px 12px;font-size:11px;font-weight:850;white-space:nowrap;cursor:pointer}
 .fz-network-status{position:sticky;top:74px;z-index:18;margin:8px auto;max-width:1440px;padding:10px 16px;border:1px solid #e9b45a66;border-radius:10px;background:#392b18f2;color:#ffe1a6;font-size:12px;box-shadow:0 8px 24px #0007}
 .fz-network-status[hidden],.install-app-btn[hidden]{display:none!important}
 @media(max-width:520px){.install-app-btn{padding:8px 9px;font-size:10px}.search{width:36vw!important}}
 """
-if "Fzueli 11.1 — PWA install and clear offline feedback" not in html:
+if "Fzueli 12.0.0 — PWA install and clear offline feedback" not in html:
     html = html.replace("</style>", css + "\n</style>", 1)
 index_file.write_text(html, encoding="utf-8")
 print("Applied PWA install, offline status and global-search navigation improvements.")
@@ -164,14 +164,15 @@ print("Applied PWA install, offline status and global-search navigation improvem
 sw_file = app_root / "static" / "sw.js"
 if sw_file.is_file():
     sw = sw_file.read_text(encoding="utf-8")
-    sw = sw.replace("fzueli-shell-v11-1-1", "fzueli-shell-v11-1")
+    if "fzueli-shell-v12-0-0" not in sw:
+        raise SystemExit("Expected Fzueli 12.0.0 service-worker cache marker is missing.")
     sw_file.write_text(sw, encoding="utf-8")
-    print("Updated service-worker cache version.")
+    print("Validated Fzueli 12.0.0 service-worker cache version.")
 else:
     raise SystemExit("Service worker file missing; cannot validate PWA cache invalidation.")
 
-changelog = app_root / "CHANGELOG-FZUELI-11.1.1.md"
-changelog.write_text("""# Fzueli 11.1.1 — experiência instalável e navegação aprimorada
+changelog = app_root / "CHANGELOG-FZUELI-12.0.0.md"
+changelog.write_text("""# Fzueli 12.0.0 — experiência instalável e navegação aprimorada
 
 ## Implementado
 - Instalação da Fzueli como aplicativo quando o navegador oferece suporte ao fluxo PWA.
@@ -190,7 +191,7 @@ source = target.read_text(encoding='utf-8')
 
 # Read-only security gate: all application tables must have RLS enabled.
 readiness_old = '''    required = ["database_configured", "database_connection_ok", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured"]
-    return {"version":"11.1.1", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
+    return {"version":"12.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
             "warnings":[k for k,v in checks.items() if not v]}
 '''
 readiness_new = '''    expected_tables = {
@@ -211,7 +212,7 @@ readiness_new = '''    expected_tables = {
             rls_enabled = False
     checks["rls_enabled_for_application_tables"] = rls_enabled
     required = ["database_configured", "database_connection_ok", "r2_configured", "r2_connection_ok", "creator_uploads_enabled", "admin_key_configured", "rls_enabled_for_application_tables"]
-    return {"version":"11.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
+    return {"version":"12.0.0", "ready_for_public_beta": all(checks[k] for k in required), "checks":checks,
             "warnings":[k for k,v in checks.items() if not v]}
 '''
 if readiness_old in source:
@@ -226,3 +227,17 @@ else:
 
 # The existing root StaticFiles mount serves /sw.js from static/sw.js; because the
 # script is at the root, its default service-worker scope is already '/'.
+
+# Release integrity checks: fail the image build if stale release assets survive.
+final_html = index_file.read_text(encoding="utf-8")
+final_sw = sw_file.read_text(encoding="utf-8")
+final_server = target.read_text(encoding="utf-8")
+required_markers = ["Fzueli 12.0.0", "FZUELI CLIPS • 12.0.0", "hero-sintonia", "home-category-nav", 'data-page="home"', "/sw.js?v=12.0.0"]
+missing = [marker for marker in required_markers if marker not in final_html]
+if missing:
+    raise SystemExit("Release validation failed; missing homepage markers: " + ", ".join(missing))
+if "fzueli-shell-v12-0-0" not in final_sw or "Promise.allSettled" not in final_sw:
+    raise SystemExit("Release validation failed; service worker cache/install strategy is outdated.")
+if 'version="12.0.0"' not in final_server or '"version":"12.0.0"' not in final_server:
+    raise SystemExit("Release validation failed; API version metadata is inconsistent.")
+print("Fzueli 12.0.0 release integrity checks passed.")
