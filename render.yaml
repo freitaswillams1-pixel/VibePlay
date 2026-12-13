@@ -1,10 +1,9 @@
 services:
   - type: web
     name: vibeplay-api
-    runtime: python
+    runtime: docker
     plan: free
-    buildCommand: apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/* && mkdir -p app && python -c "import zipfile; zipfile.ZipFile('Fzueli-source-10.0.0-novo.zip').extractall('app')" && python scripts/apply-source-patches.py app && pip install -r app/requirements.txt
-    startCommand: cd app && uvicorn server:app --host 0.0.0.0 --port $PORT
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     envVars:
       - key: VIBEPLAY_ADMIN_KEY
