@@ -1523,15 +1523,40 @@ def change_password(data:PasswordChangeIn,user=Depends(_current_user),authorizat
 
 @app.get("/api/me/export")
 def export_account(user=Depends(_current_user)):
+    uid=user["id"]
     with db() as con:
-        profile=con.execute("SELECT username,display_name,email,bio,created_at FROM users WHERE id=?",(user['id'],)).fetchone()
-        posts=con.execute("SELECT id,body,created_at FROM posts WHERE user_id=? ORDER BY id",(user['id'],)).fetchall()
-        comments=con.execute("SELECT id,post_id,body,created_at FROM post_comments WHERE user_id=? ORDER BY id",(user['id'],)).fetchall()
-        videos=con.execute("SELECT id,title,description,status,views,created_at FROM creator_videos WHERE user_id=? ORDER BY id",(user['id'],)).fetchall()
-        follows=con.execute("SELECT u.username,f.created_at FROM follows f JOIN users u ON u.id=f.followed_id WHERE f.follower_id=?",(user['id'],)).fetchall()
-        watchlist=con.execute("SELECT title_id FROM user_watchlist WHERE user_id=?",(user['id'],)).fetchall()
-        progress=con.execute("SELECT episode_id,position,duration,updated_at FROM watch_progress WHERE user_id=?",(user['id'],)).fetchall()
-    return {"profile":dict(profile),"posts":[dict(x) for x in posts],"comments":[dict(x) for x in comments],"creator_videos":[dict(x) for x in videos],"following":[dict(x) for x in follows],"watchlist":[x[0] for x in watchlist],"watch_progress":[dict(x) for x in progress]}
+        profile=con.execute("SELECT username,display_name,email,bio,created_at FROM users WHERE id=?",(uid,)).fetchone()
+        posts=con.execute("SELECT id,body,created_at FROM posts WHERE user_id=? ORDER BY id",(uid,)).fetchall()
+        comments=con.execute("SELECT id,post_id,body,created_at FROM post_comments WHERE user_id=? ORDER BY id",(uid,)).fetchall()
+        creator_comments=con.execute("SELECT id,video_id,body,created_at FROM creator_video_comments WHERE user_id=? ORDER BY id",(uid,)).fetchall()
+        videos=con.execute("SELECT id,title,description,status,views,created_at FROM creator_videos WHERE user_id=? ORDER BY id",(uid,)).fetchall()
+        follows=con.execute("SELECT u.username,f.created_at FROM follows f JOIN users u ON u.id=f.followed_id WHERE f.follower_id=?",(uid,)).fetchall()
+        followers=con.execute("SELECT u.username,f.created_at FROM follows f JOIN users u ON u.id=f.follower_id WHERE f.followed_id=?",(uid,)).fetchall()
+        post_likes=con.execute("SELECT post_id,created_at FROM post_likes WHERE user_id=? ORDER BY post_id",(uid,)).fetchall()
+        creator_likes=con.execute("SELECT video_id,created_at FROM creator_video_likes WHERE user_id=? ORDER BY video_id",(uid,)).fetchall()
+        reports=con.execute("SELECT id,post_id,comment_id,reason,created_at,status FROM reports WHERE reporter_id=? ORDER BY id",(uid,)).fetchall()
+        creator_reports=con.execute("SELECT id,video_id,reason,created_at,status FROM creator_video_reports WHERE reporter_id=? ORDER BY id",(uid,)).fetchall()
+        live_events=con.execute("SELECT id,title,description,scheduled_at,status,created_at FROM creator_live_events WHERE user_id=? ORDER BY id",(uid,)).fetchall()
+        notifications=con.execute("SELECT id,actor_id,kind,entity_id,message,created_at,read_at FROM notifications WHERE user_id=? OR actor_id=? ORDER BY id",(uid,uid)).fetchall()
+        watchlist=con.execute("SELECT title_id FROM user_watchlist WHERE user_id=?",(uid,)).fetchall()
+        progress=con.execute("SELECT episode_id,position,duration,updated_at FROM watch_progress WHERE user_id=?",(uid,)).fetchall()
+    return {
+        "profile":dict(profile),
+        "posts":[dict(x) for x in posts],
+        "comments":[dict(x) for x in comments],
+        "creator_video_comments":[dict(x) for x in creator_comments],
+        "creator_videos":[dict(x) for x in videos],
+        "following":[dict(x) for x in follows],
+        "followers":[dict(x) for x in followers],
+        "post_likes":[dict(x) for x in post_likes],
+        "creator_video_likes":[dict(x) for x in creator_likes],
+        "reports":[dict(x) for x in reports],
+        "creator_video_reports":[dict(x) for x in creator_reports],
+        "live_events":[dict(x) for x in live_events],
+        "notifications":[dict(x) for x in notifications],
+        "watchlist":[x[0] for x in watchlist],
+        "watch_progress":[dict(x) for x in progress],
+    }
 
 @app.delete("/api/me")
 def delete_account(data:DeleteAccountIn,user=Depends(_current_user)):
