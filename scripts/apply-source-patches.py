@@ -206,8 +206,8 @@ if readiness_old in source:
     source = source.replace(readiness_old, readiness_new, 1)
     target.write_text(source, encoding='utf-8')
     print('Added read-only Supabase RLS readiness gate.')
-elif readiness_new in source:
-    print('Supabase RLS readiness gate already present.')
+elif 'checks["rls_enabled_for_application_tables"] = rls_enabled' in source and 'rls_enabled_for_application_tables' in source:
+    print('Supabase RLS readiness gate already present; preserving the reviewed implementation.')
 else:
     raise SystemExit('Expected readiness block not found; refusing partial release patch.')
 
