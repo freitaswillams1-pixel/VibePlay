@@ -138,9 +138,17 @@ boot_new = """ document.querySelectorAll('[data-feed-mode]').forEach(b=>b.addEve
  load();
 })();"""
 if boot_new not in html:
-    if boot_old not in html:
-        raise SystemExit("Homepage boot sequence changed; refusing an unsafe PWA patch.")
-    html = html.replace(boot_old, boot_new, 1)
+    if boot_old in html:
+        html = html.replace(boot_old, boot_new, 1)
+    elif all(marker in html for marker in (
+        "beforeinstallprompt", "fzNetworkStatus", "navigator.serviceWorker.register",
+        "load();", "data-feed-mode"
+    )):
+        # The homepage already contains the reviewed PWA boot sequence plus
+        # the newer cache-refresh/navigation changes. Preserve it on rebuild.
+        print("Reviewed homepage boot sequence already contains PWA hooks; preserving it.")
+    else:
+        raise SystemExit("Homepage boot sequence changed and reviewed PWA hooks are incomplete; refusing an unsafe PWA patch.")
 css = """
 /* Fzueli 11.1 — PWA install and clear offline feedback */
 .install-app-btn{border:1px solid #69dfd055;border-radius:999px;background:#173b3c;color:#b8fff0;padding:8px 12px;font-size:11px;font-weight:850;white-space:nowrap;cursor:pointer}
